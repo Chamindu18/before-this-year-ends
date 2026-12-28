@@ -18,7 +18,7 @@ export const scenes = [
   { id: 'studies', title: 'For your studies', text: 'I hope every late night ends in a result you’re excited to show me. 🎓', mode: 'auto', ms: 6400 },
   { id: 'career', title: 'For your first day', text: 'I hope you walk into your new job knowing you earned your place there. I can’t wait to hear all about it.', mode: 'auto', ms: 7800 },
   { id: 'peace', title: 'And for you, Suti', text: 'I wish you quiet mornings, a happy heart and time for everything you love. I’ll be right here, cheering you on.', mode: 'tap', label: 'Welcome 2027' },
-  { id: 'midnight', title: 'Happy New Year!', text: 'Here’s to our 2027, my love. ✨', mode: 'auto', ms: 5400 },
+  { id: 'midnight', title: 'Happy New Year', text: 'Here’s to another year of loving you, Babii. ❤️', mode: 'auto', ms: 20000 },
   { id: 'portrait', title: 'Written in the stars', text: 'Of all my favourite memories, I keep coming back to us.', mode: 'auto', ms: 5600 },
   { id: 'forever', title: 'You and me', text: 'This year, next year, and every year after. I love you, Babii. 🤍', mode: 'replay', label: 'Replay our story' },
 ] as const satisfies readonly Scene[];

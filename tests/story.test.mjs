@@ -37,7 +37,10 @@ test('pause saves remaining time, letter waits and replay starts fresh', t => {
   tick(7800);
   tick(500);
   story.advance();
-  tick(5400);
+  tick(19999);
+  assert.equal(seen.at(-1), 'midnight');
+  tick(1);
+  assert.equal(seen.at(-1), 'portrait');
   tick(5600);
   tick(500);
   story.advance();

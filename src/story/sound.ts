@@ -131,5 +131,24 @@ export function createSound(signal: AbortSignal) {
     void ctx?.close();
     button.remove();
   });
+  document.querySelector('main')!.addEventListener('fire-cue', event => {
+    if (!ctx || !active || muted || document.hidden) return;
+    const kind = (event as CustomEvent<string>).detail;
+    const t = ctx.currentTime;
+    const boom = kind === 'boom', tick = kind === 'tick';
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = boom ? 'lowpass' : 'bandpass';
+    filter.frequency.setValueAtTime(boom ? 1500 : tick ? 2200 : 470, t);
+    filter.frequency.exponentialRampToValueAtTime(boom ? 90 : tick ? 800 : 2900, t + (boom ? .55 : .38));
+    const env = ctx.createGain();
+    const end = t + (boom ? 1.65 : tick ? .09 : .83);
+    env.gain.setValueAtTime(.001,t);
+    env.gain.exponentialRampToValueAtTime(boom ? .65 : .18,t + (boom || tick ? .008 : .25));
+    env.gain.exponentialRampToValueAtTime(.0001,end);
+    source.connect(filter).connect(env).connect(master);
+    source.start(t); source.stop(end);
+  }, {signal});
   return { start, cue, direct };
 }
