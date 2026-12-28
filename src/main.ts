@@ -9,6 +9,9 @@ import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
 import { mountStory } from './story/mountStory';
 
+const params = new URLSearchParams(location.search);
+const lab = import.meta.env.DEV && params.has('lab');
+const reduced = params.get('motion') === 'off';
 const stageRoot = document.querySelector('main')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
 const canvas = document.querySelector('canvas')!;
@@ -36,7 +39,7 @@ function start(context: WebGL2RenderingContext) {
   scene.add(ocean.mesh);
   const atmosphere = createAtmosphere(stageRoot, time!, listeners.signal);
   scene.add(atmosphere.mesh);
-  let paused = motion.matches;
+  let paused = lab ? motion.matches : reduced;
   let lost = false;
   let frame = 0;
   let last = 0;
@@ -188,10 +191,6 @@ function start(context: WebGL2RenderingContext) {
     paused = false;
     refresh();
   }, options);
-  stageRoot.addEventListener('story-pause', event => {
-    paused = (event as CustomEvent<boolean>).detail;
-    refresh();
-  }, options);
   button.addEventListener('click', () => { paused = !paused; refresh(); }, options);
   motion.addEventListener('change', () => {
     if (!stageRoot.classList.contains('story')) { paused = motion.matches; refresh(); }
@@ -229,11 +228,10 @@ else {
 }
 
 // Keep the local image test harness out of the normal experience.
-const lab = import.meta.env.DEV && new URLSearchParams(location.search).has('lab');
 if (lab) document.querySelector('footer')!.hidden = false;
 else {
   document.querySelector('footer')!.hidden = true;
-  const unmount = mountStory(stageRoot, !!context);
+  const unmount = mountStory(stageRoot, reduced);
   window.addEventListener('pagehide', event => { if (!event.persisted) unmount(); });
   import.meta.hot?.dispose(unmount);
 }

@@ -52,7 +52,6 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
   function advance() {
     if (disposed || suspended || now() < blockedUntil) return;
     const scene = scenes[index]!;
-    if (scene.mode === 'auto' && !manual) return;
     enter(scene.mode === 'replay' ? 0 : index + 1);
   }
 

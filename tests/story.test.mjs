@@ -55,3 +55,18 @@ test('reduced motion, rapid taps and disposal prevent unintended advances', t =>
   t.mock.timers.tick(20000);
   assert.equal(seen.at(-1), 'meeting');
 });
+
+test('Next skips one timed scene and cancels its old deadline', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const seen = [];
+  const story = createStory(scenes, s => seen.push(s.id), () => Date.now());
+  story.advance();
+  t.mock.timers.tick(1000);
+  story.advance();
+  story.advance();
+  t.mock.timers.tick(3700);
+  assert.deepEqual(seen, ['welcome', 'title', 'meeting']);
+  t.mock.timers.tick(3100);
+  assert.equal(seen.at(-1), 'us');
+  story.dispose();
+});
