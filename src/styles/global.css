@@ -187,7 +187,9 @@ main #hint { margin: 0; font-size: clamp(15px, 2.2vh, 21px); }
 }
 .still .mist, .still .ridge::after { animation-play-state: paused; }
 
-/* Static reflection preview until the animated ocean is integrated. */
+/* Fallback while loading or when WebGL is unavailable. */
+.ocean-ready .bay { display: none; }
+main.ocean-ready:not(.show-portrait) canvas { mask-image: none; }
 .bay {
   position: absolute;
   inset: -1px 0 0;

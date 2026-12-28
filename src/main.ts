@@ -1,3 +1,4 @@
+import { createOcean } from './environment/Ocean';
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { pixelRatio } from './core/graphics';
 import { createStars } from './effects/Stars';
@@ -28,6 +29,8 @@ function start(context: WebGL2RenderingContext) {
   const { time, density } = stars.material.uniforms;
   const shower = createStarShower(time!);
   scene.add(shower.mesh);
+  const ocean = createOcean(stageRoot, time!, refresh);
+  scene.add(ocean.mesh);
   let paused = motion.matches;
   let lost = false;
   let frame = 0;
@@ -112,6 +115,7 @@ function start(context: WebGL2RenderingContext) {
     const ratio = pixelRatio(width, height);
     density!.value = ratio;
     shower.resize(width, height);
+    ocean.resize(width, height, !portrait);
     renderer.setDrawingBufferSize(width, height, ratio);
     stars.geometry.setDrawRange(0, Math.min(3200, Math.max(650, Math.round(width * height / 460))));
     portrait?.resize(width, height, ratio);
@@ -143,6 +147,10 @@ function start(context: WebGL2RenderingContext) {
     pick.focus();
     refresh();
   }, options);
+  stageRoot.addEventListener('pointerdown', event => {
+    if (paused || lost || event.button !== 0 || (event.target as Element).closest('footer')) return;
+    ocean.ripple(event.clientX, event.clientY);
+  }, options);
   pick.addEventListener('click', () => file.click(), options);
   file.addEventListener('change', loadPhoto, options);
   slider.addEventListener('input', () => {
@@ -172,6 +180,7 @@ function start(context: WebGL2RenderingContext) {
     cancelAnimationFrame(frame);
     releasePortrait();
     shower.dispose();
+    ocean.dispose();
     stars.geometry.dispose();
     stars.material.dispose();
     renderer.dispose();
