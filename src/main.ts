@@ -1,3 +1,4 @@
+import { createQuality } from './core/quality';
 import { createAtmosphere } from './environment/Atmosphere';
 import { createOcean } from './environment/Ocean';
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
@@ -38,6 +39,9 @@ function start(context: WebGL2RenderingContext) {
   let lost = false;
   let frame = 0;
   let last = 0;
+  let deadline = 0;
+  const interval = 1000 / 60;
+  const quality = createQuality();
 
   let portrait: ReturnType<typeof createPortrait> | undefined;
   let url = '';
@@ -54,11 +58,22 @@ function start(context: WebGL2RenderingContext) {
   }
 
   function tick(now: number) {
-    const delta = last ? Math.min(0.25, (now - last) / 1000) : 0;
+    // Preserve elapsed time on high-refresh displays while limiting GPU work.
+    if (now + 0.5 < deadline) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    deadline = (now - deadline >= interval ? now : deadline) + interval;
+    const ms = last ? now - last : 0;
+    const delta = Math.min(0.25, ms / 1000);
     last = now;
     time!.value += delta;
     atmosphere.update(delta);
     if (portrait) elapsed = Math.min(duration, elapsed + delta);
+    if (quality.sample(ms)) {
+      refresh();
+      return;
+    }
     update();
     frame = requestAnimationFrame(tick);
   }
@@ -107,7 +122,8 @@ function start(context: WebGL2RenderingContext) {
   function refresh() {
     stageRoot.classList.toggle('still', paused || lost || document.hidden);
     cancelAnimationFrame(frame);
-    last = 0;
+    last = deadline = 0;
+    quality.reset();
     document.querySelector('nav')!.hidden = lost;
     button.textContent = paused ? 'Play' : 'Pause';
     if (lost) status.textContent = 'Waiting for graphics to recover…';
@@ -116,13 +132,16 @@ function start(context: WebGL2RenderingContext) {
     const height = Math.max(1, canvas.clientHeight);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const ratio = pixelRatio(width, height);
+    const ratio = pixelRatio(width, height) * quality.resolution;
     density!.value = ratio;
-    shower.resize(width, height);
+    shower.resize(width, height, quality.particles);
     ocean.resize(width, height, !portrait);
-    atmosphere.resize(width, height, ratio, !portrait);
-    renderer.setDrawingBufferSize(width, height, ratio);
-    stars.geometry.setDrawRange(0, Math.min(3200, Math.max(650, Math.round(width * height / 460))));
+    atmosphere.resize(width, height, ratio, !portrait, quality.particles);
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+      renderer.setDrawingBufferSize(width, height, ratio);
+    }
+    const count = Math.min(3200, Math.max(650, width * height / 460));
+    stars.geometry.setDrawRange(0, Math.round(count * quality.particles));
     portrait?.resize(width, height, ratio);
     update();
     if (!paused) frame = requestAnimationFrame(tick);
@@ -153,7 +172,7 @@ function start(context: WebGL2RenderingContext) {
     refresh();
   }, options);
   stageRoot.addEventListener('pointerdown', event => {
-    if (paused || lost || event.button !== 0 || (event.target as Element).closest('footer')) return;
+    if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer')) return;
     ocean.ripple(event.clientX, event.clientY);
   }, options);
   pick.addEventListener('click', () => file.click(), options);
@@ -197,4 +216,7 @@ function start(context: WebGL2RenderingContext) {
 
 const context = canvas.getContext('webgl2', { alpha: true, antialias: false });
 if (context) start(context);
-else status.textContent = 'Static sky · WebGL 2 unavailable';
+else {
+  status.textContent = 'Static sky · WebGL 2 unavailable';
+  document.querySelector('nav')!.hidden = true;
+}

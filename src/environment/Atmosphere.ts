@@ -59,11 +59,12 @@ export function createAtmosphere(root: HTMLElement, time: { value: number }, sig
     root.style.setProperty('--pan-y', (-offset.y * 5).toFixed(2) + 'px');
   }
 
-  function resize(width: number, height: number, ratio: number, active: boolean) {
+  function resize(width: number, height: number, ratio: number, active: boolean, particles: number) {
     mesh.visible = active;
     if (!active) target.set(0, 0);
     scale.value = ratio;
-    geometry.setDrawRange(0, Math.min(64, Math.max(20, Math.round(width * height / 22000))));
+    const count = Math.min(64, Math.max(20, width * height / 22000));
+    geometry.setDrawRange(0, Math.round(count * particles));
   }
 
   function dispose() {
