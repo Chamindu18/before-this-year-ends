@@ -218,3 +218,37 @@ main.ocean-ready:not(.show-portrait) canvas { mask-image: none; }
 @media (max-height: 500px) and (orientation: landscape) {
   main { --horizon: 56%; --title-y: 21%; }
 }
+
+/* Behind the stars, soften the lower edge before the mountain ridge. */
+main { isolation: isolate; }
+main::before {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+  inset: -3% -6% auto;
+  height: calc(var(--horizon) + 5%);
+  background: url("/assets/environment/nebula.webp") center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(black 20%, #0009 62%, transparent 96%);
+  translate: calc(var(--pan-x, 0px) * -.4) calc(var(--pan-y, 0px) * -.4);
+  animation: veil 34s ease-in-out infinite alternate;
+}
+@keyframes veil {
+  from { transform: translateX(-2%); opacity: .38; }
+  to { transform: translateX(3%); opacity: .55; }
+}
+.west { translate: var(--pan-x, 0px) var(--pan-y, 0px); }
+.east { translate: calc(var(--pan-x, 0px) * .6) calc(var(--pan-y, 0px) * .6); }
+.moon::before { animation: moonlight 8s ease-in-out infinite alternate; }
+@keyframes moonlight {
+  from { opacity: .76; }
+  to { opacity: 1; }
+}
+.show-portrait::before { display: none; }
+.still::before, .still .moon::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  .atmosphere { animation: settle 1.2s ease-out both; }
+  .still .atmosphere { animation-play-state: paused; }
+  @keyframes settle { from { opacity: .82; } to { opacity: 1; } }
+}

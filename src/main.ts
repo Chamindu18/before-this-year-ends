@@ -1,3 +1,4 @@
+import { createAtmosphere } from './environment/Atmosphere';
 import { createOcean } from './environment/Ocean';
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { pixelRatio } from './core/graphics';
@@ -31,6 +32,8 @@ function start(context: WebGL2RenderingContext) {
   scene.add(shower.mesh);
   const ocean = createOcean(stageRoot, time!, refresh);
   scene.add(ocean.mesh);
+  const atmosphere = createAtmosphere(stageRoot, time!, listeners.signal);
+  scene.add(atmosphere.mesh);
   let paused = motion.matches;
   let lost = false;
   let frame = 0;
@@ -54,6 +57,7 @@ function start(context: WebGL2RenderingContext) {
     const delta = last ? Math.min(0.25, (now - last) / 1000) : 0;
     last = now;
     time!.value += delta;
+    atmosphere.update(delta);
     if (portrait) elapsed = Math.min(duration, elapsed + delta);
     update();
     frame = requestAnimationFrame(tick);
@@ -116,6 +120,7 @@ function start(context: WebGL2RenderingContext) {
     density!.value = ratio;
     shower.resize(width, height);
     ocean.resize(width, height, !portrait);
+    atmosphere.resize(width, height, ratio, !portrait);
     renderer.setDrawingBufferSize(width, height, ratio);
     stars.geometry.setDrawRange(0, Math.min(3200, Math.max(650, Math.round(width * height / 460))));
     portrait?.resize(width, height, ratio);
@@ -181,6 +186,7 @@ function start(context: WebGL2RenderingContext) {
     releasePortrait();
     shower.dispose();
     ocean.dispose();
+    atmosphere.dispose();
     stars.geometry.dispose();
     stars.material.dispose();
     renderer.dispose();
