@@ -22,12 +22,24 @@
           <div class="bay"></div>
         </div>
       </div>
-      <section>
-        <h1>Hey, My Love</h1>
-        <p id="hint">I made something just for you.</p>
-      </section>
+      <div id="message">
+        <section tabindex="-1" aria-live="polite" aria-atomic="true">
+          <h1>Hey, My Love</h1>
+          <p id="hint">I made something just for you.</p>
+        </section>
+        <button id="seal" hidden aria-label="Break the wax seal and open my letter">
+          <span class="note">My love,</span><span class="pocket"></span>
+          <span class="flap"></span><span class="wax" aria-hidden="true">♥</span>
+        </button>
+        <div id="actions" hidden>
+          <button id="prev" hidden aria-label="Previous page">←</button>
+          <button id="next" type="button">Begin</button>
+          <button id="hold" type="button" hidden>Pause</button>
+        </div>
+      </div>
+      <button id="motion" type="button" hidden>Play animations</button>
       <div id="portrait"></div>
-      <footer>
+      <footer hidden>
         <p role="status">Preparing the night sky…</p>
         <input type="range" min="0" max="20" step="0.1" value="0" aria-label="Portrait time in seconds" hidden>
         <nav hidden>

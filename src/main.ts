@@ -7,6 +7,7 @@ import { createStars } from './effects/Stars';
 import { createStarShower } from './effects/StarShower';
 import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
+import { mountStory } from './story/mountStory';
 
 const stageRoot = document.querySelector('main')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
@@ -172,7 +173,7 @@ function start(context: WebGL2RenderingContext) {
     refresh();
   }, options);
   stageRoot.addEventListener('pointerdown', event => {
-    if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer')) return;
+    if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer, button, section')) return;
     ocean.ripple(event.clientX, event.clientY);
   }, options);
   pick.addEventListener('click', () => file.click(), options);
@@ -187,8 +188,14 @@ function start(context: WebGL2RenderingContext) {
     paused = false;
     refresh();
   }, options);
+  stageRoot.addEventListener('story-pause', event => {
+    paused = (event as CustomEvent<boolean>).detail;
+    refresh();
+  }, options);
   button.addEventListener('click', () => { paused = !paused; refresh(); }, options);
-  motion.addEventListener('change', () => { paused = motion.matches; refresh(); }, options);
+  motion.addEventListener('change', () => {
+    if (!stageRoot.classList.contains('story')) { paused = motion.matches; refresh(); }
+  }, options);
   window.addEventListener('resize', refresh, options);
   document.addEventListener('visibilitychange', refresh, options);
   canvas.addEventListener('webglcontextlost', event => {
@@ -219,4 +226,14 @@ if (context) start(context);
 else {
   status.textContent = 'Static sky · WebGL 2 unavailable';
   document.querySelector('nav')!.hidden = true;
+}
+
+// Keep the local image test harness out of the normal experience.
+const lab = import.meta.env.DEV && new URLSearchParams(location.search).has('lab');
+if (lab) document.querySelector('footer')!.hidden = false;
+else {
+  document.querySelector('footer')!.hidden = true;
+  const unmount = mountStory(stageRoot, !!context);
+  window.addEventListener('pagehide', event => { if (!event.persisted) unmount(); });
+  import.meta.hot?.dispose(unmount);
 }
