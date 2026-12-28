@@ -73,7 +73,8 @@ export function createStarShower(clock: { value: number }) {
   mesh.renderOrder = 1;
   function resize(width: number, height: number) {
     viewport.set(width, height);
-    geometry.instanceCount = Math.min(capacity, Math.max(28, Math.round(width * height / 14500)));
+    const count = Math.min(capacity, Math.max(28, width * height / 14500));
+    geometry.instanceCount = Math.round(count * 0.6);
   }
   function dispose() {
     geometry.dispose();

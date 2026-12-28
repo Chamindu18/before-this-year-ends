@@ -5,7 +5,7 @@ main {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #030a18 url("/assets/environment/sky.webp") center / 100% 100% no-repeat;
+  background: #061126 url("/assets/environment/sky.webp") top center / 100% var(--horizon) no-repeat;
 }
 main.show-portrait {
   background:
@@ -14,12 +14,6 @@ main.show-portrait {
     linear-gradient(168deg, #020611, #081830 72%, #10172b);
 }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-section { position: relative; padding: 1rem; text-align: center; text-shadow: 0 2px 16px #050d1c; }
-.ornament { color: #ffd28a; font-size: 2rem; text-shadow: 0 0 18px #ffac43; }
-.ornament::before, .ornament::after {
-  content: ''; display: inline-block; vertical-align: middle;
-  width: 3rem; height: 1px; margin: 0 1rem; background: #ffd28a88;
-}
 h1 { margin: .3em 0; font: italic clamp(2rem, 9vw, 5.5rem)/1.1 Georgia, serif; }
 p { font: .86rem/1.6 system-ui,sans-serif; letter-spacing: .07em; color: #ffdba0; }
 button {
@@ -28,7 +22,6 @@ button {
   border-radius: 3rem; font: 1rem Georgia,serif;
 }
 button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
-section { transform: translateY(-8vh); }
 #portrait {
   position: fixed; inset: 4% 4% 26%; display: grid; place-items: center;
   pointer-events: none;
@@ -51,8 +44,6 @@ button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
 @media(max-height: 580px) {
   #portrait { inset: 2% 4% 122px; }
   footer { bottom: 4px; }
-  .ornament { display: none; }
-  section { transform: translateY(-14vh); }
 }
 
 /* The transparent WebGL canvas sits between the sky and the moon. */
@@ -79,9 +70,9 @@ button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
   position: absolute;
 }
 .moon::before {
-  inset: -320%;
+  inset: -410%;
   background: radial-gradient(circle closest-side,
-    #fff1c9 0%, #ffbd63c9 12%, #ff9e4259 19%, #ff993821 36%, #e8904910 55%, transparent 100%);
+    #fff1c9 0%, #ffbd6399 10%, #ff9e4240 17%, #ff99381c 31%, #e890490b 53%, transparent 100%);
 }
 .moon::after {
   inset: 0;
@@ -93,10 +84,10 @@ button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
 .clouds {
   position: absolute;
   width: min(39vw, 56vh);
-  aspect-ratio: 1.38;
+  aspect-ratio: 1.2;
   background: url("/assets/environment/clouds.webp") left center / 200% 100% no-repeat;
-  opacity: .57;
-  filter: sepia(.9) saturate(2.7) hue-rotate(-16deg) brightness(.94);
+  opacity: .42;
+  filter: sepia(.9) saturate(2.7) hue-rotate(-16deg) brightness(.94) blur(.65px);
   animation: drift 25s ease-in-out infinite alternate;
 }
 .west { left: -5%; top: 7%; }
@@ -116,13 +107,112 @@ button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
 @media (orientation: portrait) {
   .atmosphere { --moon-y: 11%; }
   .west { top: 5%; }
-  h1 { font-size: 11.5vw; }
 }
 @media (max-width: 420px) {
   nav button { padding-inline: .55rem; font-size: .9rem; }
 }
 @media (max-height: 580px) {
   .atmosphere { --moon-x: 86%; }
-  h1 { font-size: min(8vw, 13vh); }
-  #hint { margin: 0; }
+}
+
+/* The greeting and shoreline share a viewport-relative waterline. */
+main {
+  --horizon: 54%;
+  --title-y: 23%;
+  --coast: url("/assets/environment/skyline.webp");
+}
+main:not(.show-portrait) canvas {
+  mask-image: linear-gradient(black, black calc(var(--horizon) - 12%), transparent var(--horizon));
+}
+main section {
+  position: fixed;
+  text-align: center;
+  text-shadow: 0 2px 8px #010818, 0 0 18px #010818;
+  top: var(--title-y);
+  transform: translateY(-50%);
+  padding: 0;
+  width: 100%;
+}
+main section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -44% 0;
+  background: radial-gradient(ellipse min(38vw, 40vh) 53%, #030c1ddb 25%, transparent);
+}
+main h1 {
+  font-size: min(7vw, 9vh, 88px);
+  margin: 0 0 .15em;
+}
+main #hint { margin: 0; font-size: clamp(15px, 2.2vh, 21px); }
+.shore {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  --ridge-height: min(30vw, 41vh);
+  --ridge-width: 100%;
+}
+.ridge, .bay::before {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: var(--ridge-width);
+  height: var(--ridge-height);
+  transform: translateX(-50%);
+  background: var(--coast) center / 100% 100% no-repeat;
+}
+.ridge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  filter: brightness(1.9) saturate(1.5);
+  mask-image: linear-gradient(transparent 76%, black 95%);
+  animation: lights 7s ease-in-out infinite alternate;
+}
+@keyframes lights { from { opacity: .12; } to { opacity: .52; } }
+.mist {
+  position: absolute;
+  width: 125%;
+  left: -12%;
+  height: min(17vh, 21vw);
+  bottom: 100%;
+  transform: translateY(24%);
+  background: url("/assets/environment/mist.webp") center / 100% 100% no-repeat;
+  opacity: .11;
+  animation: haze 28s ease-in-out infinite alternate;
+}
+@keyframes haze {
+  from { transform: translate(-6%, 24%); }
+  to { transform: translate(6%, 20%); }
+}
+.still .mist, .still .ridge::after { animation-play-state: paused; }
+
+/* Static reflection preview until the animated ocean is integrated. */
+.bay {
+  position: absolute;
+  inset: -1px 0 0;
+  overflow: hidden;
+  background: linear-gradient(#081626, #020816 84%);
+}
+.bay::before {
+  content: '';
+  transform-origin: bottom;
+  transform: translateX(-50%) scaleY(-2.4);
+  filter: blur(2px) brightness(.8) saturate(1.45);
+  mask-image: linear-gradient(transparent 75%, black);
+}
+.bay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#02081411, #01061799 2px, transparent 3px, #02081788 5px, transparent 7px);
+}
+@media (orientation: portrait) {
+  main { --horizon: 39%; --title-y: 24%; }
+  main h1 { font-size: min(11.5vw, 7vh); }
+  main section::before { background: radial-gradient(ellipse 66% 51%, #030c1dbf 30%, transparent); }
+  .shore { --ridge-width: 122%; --ridge-height: min(40vw, 21vh); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  main { --horizon: 56%; --title-y: 21%; }
 }
