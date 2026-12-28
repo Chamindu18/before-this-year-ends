@@ -1,3 +1,6 @@
+import { createQuality } from './core/quality';
+import { createAtmosphere } from './environment/Atmosphere';
+import { createOcean } from './environment/Ocean';
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { pixelRatio } from './core/graphics';
 import { createStars } from './effects/Stars';
@@ -5,6 +8,8 @@ import { createStarShower } from './effects/StarShower';
 import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
 
+const stageRoot = document.querySelector('main')!;
+const back = document.querySelector<HTMLButtonElement>('#back')!;
 const canvas = document.querySelector('canvas')!;
 const status = document.querySelector('[role=status]')!;
 const button = document.querySelector<HTMLButtonElement>('#toggle')!;
@@ -26,10 +31,17 @@ function start(context: WebGL2RenderingContext) {
   const { time, density } = stars.material.uniforms;
   const shower = createStarShower(time!);
   scene.add(shower.mesh);
+  const ocean = createOcean(stageRoot, time!, refresh);
+  scene.add(ocean.mesh);
+  const atmosphere = createAtmosphere(stageRoot, time!, listeners.signal);
+  scene.add(atmosphere.mesh);
   let paused = motion.matches;
   let lost = false;
   let frame = 0;
   let last = 0;
+  let deadline = 0;
+  const interval = 1000 / 60;
+  const quality = createQuality();
 
   let portrait: ReturnType<typeof createPortrait> | undefined;
   let url = '';
@@ -39,17 +51,29 @@ function start(context: WebGL2RenderingContext) {
   function update() {
     portrait?.seek(elapsed);
     const message = lost ? 'Waiting for graphics to recover…' : warning ||
-      (portrait ? stage(elapsed) : 'Star shower') + (paused ? ' · Paused' : '');
+      (portrait ? stage(elapsed) : 'Golden Midnight') + (paused ? ' · Paused' : '');
     if (status.textContent !== message) status.textContent = message;
     if (portrait) slider.value = String(elapsed);
     renderer.render(scene, camera);
   }
 
   function tick(now: number) {
-    const delta = last ? Math.min(0.25, (now - last) / 1000) : 0;
+    // Preserve elapsed time on high-refresh displays while limiting GPU work.
+    if (now + 0.5 < deadline) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    deadline = (now - deadline >= interval ? now : deadline) + interval;
+    const ms = last ? now - last : 0;
+    const delta = Math.min(0.25, ms / 1000);
     last = now;
     time!.value += delta;
+    atmosphere.update(delta);
     if (portrait) elapsed = Math.min(duration, elapsed + delta);
+    if (quality.sample(ms)) {
+      refresh();
+      return;
+    }
     update();
     frame = requestAnimationFrame(tick);
   }
@@ -65,7 +89,7 @@ function start(context: WebGL2RenderingContext) {
       refresh();
       return;
     }
-    pick.disabled = true;
+    pick.disabled = back.disabled = true;
     const next = URL.createObjectURL(input);
     const image = new Image();
     image.alt = 'Selected photograph';
@@ -76,18 +100,12 @@ function start(context: WebGL2RenderingContext) {
       const aspect = image.naturalWidth / image.naturalHeight;
       if (aspect < 0.1 || aspect > 10) throw new Error('Unsupported aspect ratio');
       const candidate = createPortrait(image, Math.min(innerWidth, innerHeight) < 768 ? 30000 : 80000);
-      if (portrait) {
-        scene.remove(portrait.mesh);
-        portrait.dispose();
-        URL.revokeObjectURL(url);
-      }
+      releasePortrait();
       url = next;
       portrait = candidate;
       mount.replaceChildren(image);
       scene.add(candidate.mesh);
-      shower.mesh.visible = false;
-      document.querySelector('section')!.hidden = true;
-      slider.hidden = replay.hidden = false;
+      setPortraitView(true);
       warning = '';
       elapsed = motion.matches ? duration : 0;
       paused = motion.matches;
@@ -95,15 +113,17 @@ function start(context: WebGL2RenderingContext) {
       warning = 'Could not read this photo. Try a different image.';
     } finally {
       if (url !== next) URL.revokeObjectURL(next);
-      pick.disabled = false;
+      pick.disabled = back.disabled = false;
     }
     refresh();
   }
 
   // A single owner for scheduling prevents duplicate loops after tab switches.
   function refresh() {
+    stageRoot.classList.toggle('still', paused || lost || document.hidden);
     cancelAnimationFrame(frame);
-    last = 0;
+    last = deadline = 0;
+    quality.reset();
     document.querySelector('nav')!.hidden = lost;
     button.textContent = paused ? 'Play' : 'Pause';
     if (lost) status.textContent = 'Waiting for graphics to recover…';
@@ -112,16 +132,49 @@ function start(context: WebGL2RenderingContext) {
     const height = Math.max(1, canvas.clientHeight);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const ratio = pixelRatio(width, height);
+    const ratio = pixelRatio(width, height) * quality.resolution;
     density!.value = ratio;
-    shower.resize(width, height);
-    renderer.setDrawingBufferSize(width, height, ratio);
-    stars.geometry.setDrawRange(0, Math.min(3200, Math.max(650, Math.round(width * height / 460))));
+    shower.resize(width, height, quality.particles);
+    ocean.resize(width, height, !portrait);
+    atmosphere.resize(width, height, ratio, !portrait, quality.particles);
+    if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+      renderer.setDrawingBufferSize(width, height, ratio);
+    }
+    const count = Math.min(3200, Math.max(650, width * height / 460));
+    stars.geometry.setDrawRange(0, Math.round(count * quality.particles));
     portrait?.resize(width, height, ratio);
     update();
     if (!paused) frame = requestAnimationFrame(tick);
   }
 
+  function setPortraitView(active: boolean) {
+    stageRoot.classList.toggle('show-portrait', active);
+    shower.mesh.visible = !active;
+    document.querySelector('section')!.hidden = active;
+    back.hidden = slider.hidden = replay.hidden = !active;
+  }
+
+  function releasePortrait() {
+    if (!portrait) return;
+    scene.remove(portrait.mesh);
+    portrait.dispose();
+    portrait = undefined;
+    mount.replaceChildren();
+    URL.revokeObjectURL(url);
+    url = '';
+  }
+
+  back.addEventListener('click', () => {
+    releasePortrait();
+    setPortraitView(false);
+    warning = '';
+    pick.focus();
+    refresh();
+  }, options);
+  stageRoot.addEventListener('pointerdown', event => {
+    if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer')) return;
+    ocean.ripple(event.clientX, event.clientY);
+  }, options);
   pick.addEventListener('click', () => file.click(), options);
   file.addEventListener('change', loadPhoto, options);
   slider.addEventListener('input', () => {
@@ -149,9 +202,10 @@ function start(context: WebGL2RenderingContext) {
   function dispose() {
     listeners.abort();
     cancelAnimationFrame(frame);
-    portrait?.dispose();
-    if (url) URL.revokeObjectURL(url);
+    releasePortrait();
     shower.dispose();
+    ocean.dispose();
+    atmosphere.dispose();
     stars.geometry.dispose();
     stars.material.dispose();
     renderer.dispose();
@@ -162,4 +216,7 @@ function start(context: WebGL2RenderingContext) {
 
 const context = canvas.getContext('webgl2', { alpha: true, antialias: false });
 if (context) start(context);
-else status.textContent = 'Static sky · WebGL 2 unavailable';
+else {
+  status.textContent = 'Static sky · WebGL 2 unavailable';
+  document.querySelector('nav')!.hidden = true;
+}
