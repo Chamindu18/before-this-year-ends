@@ -1,3 +1,4 @@
+import { direction } from './direction';
 import { prepareTyping } from './typewriter';
 import { compose } from './typography';
 import { glide, turnFrames } from './transitions';
@@ -10,6 +11,7 @@ import { pages } from './pages';
 export function mountStory(root: HTMLElement, manual: boolean) {
   const scope = new AbortController();
   const options = { signal: scope.signal };
+  const direct = direction(root, manual, scope.signal);
   const panel = root.querySelector('section')!;
   const next = root.querySelector<HTMLButtonElement>('#next')!;
   const seal = root.querySelector<HTMLButtonElement>('#seal')!;
@@ -67,6 +69,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     page = 0;
     root.classList.toggle('moving', !manual);
     root.dataset.scene = scene.id;
+    direct(scene.id);
     compose(panel, scene.title, scene.text);
     panel.scrollTop = 0;
     controls();

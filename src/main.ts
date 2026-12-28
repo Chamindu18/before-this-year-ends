@@ -41,6 +41,12 @@ function start(context: WebGL2RenderingContext) {
   scene.add(atmosphere.mesh);
   let paused = lab ? motion.matches : reduced;
   let lost = false;
+  let intensity = 1;
+  stageRoot.addEventListener('chapter', event => {
+    const id = (event as CustomEvent<string>).detail;
+    intensity = id === 'letter' ? .15 : id === 'envelope' ? .5 : id === 'midnight' ? .3 : 1;
+    refresh();
+  }, options);
   let frame = 0;
   let last = 0;
   let deadline = 0;
@@ -138,7 +144,7 @@ function start(context: WebGL2RenderingContext) {
     camera.updateProjectionMatrix();
     const ratio = pixelRatio(width, height) * quality.resolution;
     density!.value = ratio;
-    shower.resize(width, height, quality.particles);
+    shower.resize(width, height, quality.particles * intensity);
     ocean.resize(width, height, !portrait);
     atmosphere.resize(width, height, ratio, !portrait, quality.particles);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
@@ -177,7 +183,13 @@ function start(context: WebGL2RenderingContext) {
   }, options);
   stageRoot.addEventListener('pointerdown', event => {
     if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer, button, section')) return;
-    ocean.ripple(event.clientX, event.clientY);
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * canvas.clientWidth / rect.width;
+    const y = (event.clientY - rect.top) * canvas.clientHeight / rect.height;
+    if (ocean.mesh.visible && y > ocean.mesh.material.uniforms.view!.value.z) {
+      ocean.ripple(x, y);
+      stageRoot.dispatchEvent(new CustomEvent('water-hit', { detail: event }));
+    }
   }, options);
   pick.addEventListener('click', () => file.click(), options);
   file.addEventListener('change', loadPhoto, options);

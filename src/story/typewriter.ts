@@ -33,6 +33,7 @@ export function prepareTyping(panel: HTMLElement, button: HTMLButtonElement) {
       if (index === parts.length) { finish(); return; }
       const glyph = parts[index++]!;
       ink.textContent += glyph;
+      if (index % 6 === 1) panel.dispatchEvent(new Event("ink-stroke", { bubbles: true }));
       due = now + (/[.!?\n]/.test(glyph) ? 145 : glyph === ',' ? 75 : 21);
     }
     frame = requestAnimationFrame(tick);
