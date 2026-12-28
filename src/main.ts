@@ -5,6 +5,8 @@ import { createStarShower } from './effects/StarShower';
 import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
 
+const stageRoot = document.querySelector('main')!;
+const back = document.querySelector<HTMLButtonElement>('#back')!;
 const canvas = document.querySelector('canvas')!;
 const status = document.querySelector('[role=status]')!;
 const button = document.querySelector<HTMLButtonElement>('#toggle')!;
@@ -39,7 +41,7 @@ function start(context: WebGL2RenderingContext) {
   function update() {
     portrait?.seek(elapsed);
     const message = lost ? 'Waiting for graphics to recover…' : warning ||
-      (portrait ? stage(elapsed) : 'Star shower') + (paused ? ' · Paused' : '');
+      (portrait ? stage(elapsed) : 'Golden Midnight') + (paused ? ' · Paused' : '');
     if (status.textContent !== message) status.textContent = message;
     if (portrait) slider.value = String(elapsed);
     renderer.render(scene, camera);
@@ -65,7 +67,7 @@ function start(context: WebGL2RenderingContext) {
       refresh();
       return;
     }
-    pick.disabled = true;
+    pick.disabled = back.disabled = true;
     const next = URL.createObjectURL(input);
     const image = new Image();
     image.alt = 'Selected photograph';
@@ -76,18 +78,12 @@ function start(context: WebGL2RenderingContext) {
       const aspect = image.naturalWidth / image.naturalHeight;
       if (aspect < 0.1 || aspect > 10) throw new Error('Unsupported aspect ratio');
       const candidate = createPortrait(image, Math.min(innerWidth, innerHeight) < 768 ? 30000 : 80000);
-      if (portrait) {
-        scene.remove(portrait.mesh);
-        portrait.dispose();
-        URL.revokeObjectURL(url);
-      }
+      releasePortrait();
       url = next;
       portrait = candidate;
       mount.replaceChildren(image);
       scene.add(candidate.mesh);
-      shower.mesh.visible = false;
-      document.querySelector('section')!.hidden = true;
-      slider.hidden = replay.hidden = false;
+      setPortraitView(true);
       warning = '';
       elapsed = motion.matches ? duration : 0;
       paused = motion.matches;
@@ -95,13 +91,14 @@ function start(context: WebGL2RenderingContext) {
       warning = 'Could not read this photo. Try a different image.';
     } finally {
       if (url !== next) URL.revokeObjectURL(next);
-      pick.disabled = false;
+      pick.disabled = back.disabled = false;
     }
     refresh();
   }
 
   // A single owner for scheduling prevents duplicate loops after tab switches.
   function refresh() {
+    stageRoot.classList.toggle('still', paused || lost || document.hidden);
     cancelAnimationFrame(frame);
     last = 0;
     document.querySelector('nav')!.hidden = lost;
@@ -122,6 +119,30 @@ function start(context: WebGL2RenderingContext) {
     if (!paused) frame = requestAnimationFrame(tick);
   }
 
+  function setPortraitView(active: boolean) {
+    stageRoot.classList.toggle('show-portrait', active);
+    shower.mesh.visible = !active;
+    document.querySelector('section')!.hidden = active;
+    back.hidden = slider.hidden = replay.hidden = !active;
+  }
+
+  function releasePortrait() {
+    if (!portrait) return;
+    scene.remove(portrait.mesh);
+    portrait.dispose();
+    portrait = undefined;
+    mount.replaceChildren();
+    URL.revokeObjectURL(url);
+    url = '';
+  }
+
+  back.addEventListener('click', () => {
+    releasePortrait();
+    setPortraitView(false);
+    warning = '';
+    pick.focus();
+    refresh();
+  }, options);
   pick.addEventListener('click', () => file.click(), options);
   file.addEventListener('change', loadPhoto, options);
   slider.addEventListener('input', () => {
@@ -149,8 +170,7 @@ function start(context: WebGL2RenderingContext) {
   function dispose() {
     listeners.abort();
     cancelAnimationFrame(frame);
-    portrait?.dispose();
-    if (url) URL.revokeObjectURL(url);
+    releasePortrait();
     shower.dispose();
     stars.geometry.dispose();
     stars.material.dispose();

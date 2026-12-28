@@ -8,12 +8,17 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main>
+    <main class="still">
       <canvas aria-hidden="true"></canvas>
+      <div class="atmosphere" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="clouds west"></div>
+        <div class="clouds east"></div>
+      </div>
       <section>
         <div class="ornament" aria-hidden="true">✦</div>
-        <h1>Written in the Stars</h1>
-        <p id="hint">Choose a photo to preview it on this device.</p>
+        <h1>Hey, My Love</h1>
+        <p id="hint">I made something just for you.</p>
       </section>
       <div id="portrait"></div>
       <footer>
@@ -24,6 +29,7 @@
           <button id="pick">Choose photo</button>
           <button id="toggle">Pause</button>
           <button id="replay" hidden>Replay</button>
+          <button id="back" hidden>Sky</button>
         </nav>
       </footer>
     </main>

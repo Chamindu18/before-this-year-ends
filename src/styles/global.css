@@ -5,6 +5,9 @@ main {
   min-height: 100dvh;
   display: grid;
   place-items: center;
+  background: #030a18 url("/assets/environment/sky.webp") center / 100% 100% no-repeat;
+}
+main.show-portrait {
   background:
     radial-gradient(ellipse 60% 30% at 52% 109%, #da864b80, transparent),
     radial-gradient(ellipse 60% 70% at 95% 58%, #79325033, transparent),
@@ -50,4 +53,76 @@ button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
   footer { bottom: 4px; }
   .ornament { display: none; }
   section { transform: translateY(-14vh); }
+}
+
+/* The transparent WebGL canvas sits between the sky and the moon. */
+.atmosphere {
+  --moon-x: 79%;
+  --moon-y: 15%;
+  --disc: clamp(40px, 11vmin, 118px);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.show-portrait .atmosphere { display: none; }
+.moon {
+  position: absolute;
+  left: var(--moon-x);
+  top: var(--moon-y);
+  width: var(--disc);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.moon::before, .moon::after {
+  content: '';
+  position: absolute;
+}
+.moon::before {
+  inset: -320%;
+  background: radial-gradient(circle closest-side,
+    #fff1c9 0%, #ffbd63c9 12%, #ff9e4259 19%, #ff993821 36%, #e8904910 55%, transparent 100%);
+}
+.moon::after {
+  inset: 0;
+  background: url("/assets/environment/moon.webp") center / contain no-repeat;
+  filter: brightness(1.24) saturate(1.18);
+}
+
+/* Use separate halves of the transparent atlas with independent motion. */
+.clouds {
+  position: absolute;
+  width: min(39vw, 56vh);
+  aspect-ratio: 1.38;
+  background: url("/assets/environment/clouds.webp") left center / 200% 100% no-repeat;
+  opacity: .57;
+  filter: sepia(.9) saturate(2.7) hue-rotate(-16deg) brightness(.94);
+  animation: drift 25s ease-in-out infinite alternate;
+}
+.west { left: -5%; top: 7%; }
+.east {
+  right: -3%;
+  top: calc(var(--moon-y) + var(--disc) * .15);
+  background-position: right center;
+  animation-duration: 32s;
+  animation-delay: -14s;
+}
+@keyframes drift {
+  from { transform: translate3d(-7%, 2%, 0); }
+  to { transform: translate3d(7%, -4%, 0); }
+}
+.still .clouds { animation-play-state: paused; }
+#hint { color: #fff0d9; font: 1.08rem/1.5 Georgia, serif; letter-spacing: .025em; }
+@media (orientation: portrait) {
+  .atmosphere { --moon-y: 11%; }
+  .west { top: 5%; }
+  h1 { font-size: 11.5vw; }
+}
+@media (max-width: 420px) {
+  nav button { padding-inline: .55rem; font-size: .9rem; }
+}
+@media (max-height: 580px) {
+  .atmosphere { --moon-x: 86%; }
+  h1 { font-size: min(8vw, 13vh); }
+  #hint { margin: 0; }
 }
