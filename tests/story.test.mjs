@@ -20,7 +20,8 @@ test('pause saves remaining time, letter waits and replay starts fresh', t => {
   tick(6800);
   tick(500);
   story.advance();
-  tick(7200);
+  for (const ms of [7200,6200,5200,5200,5900]) tick(ms);
+  assert.equal(seen.at(-1), 'strength');
   tick(500);
   story.advance();
   story.advance();
@@ -30,6 +31,10 @@ test('pause saves remaining time, letter waits and replay starts fresh', t => {
   tick(60000);
   assert.equal(seen.at(-1), 'letter');
   story.advance();
+  tick(500);
+  story.advance();
+  tick(6400);
+  tick(7800);
   tick(500);
   story.advance();
   tick(5400);

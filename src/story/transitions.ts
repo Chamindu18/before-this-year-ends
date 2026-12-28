@@ -13,7 +13,7 @@ export function turnFrames(direction: number, arriving: boolean): Keyframe[] {
   const face = { transform: 'perspective(1100px) rotateY(0deg)', opacity: 1, filter: 'brightness(1)' };
   const edge = {
     transform: `perspective(1100px) rotateY(${direction * (arriving ? 82 : -82)}deg)`,
-    opacity: .24, filter: 'brightness(.77)',
+    boxShadow: "0 14px 36px #18081299, inset 35px 0 50px #70432888", opacity: .24, filter: 'brightness(.77)',
   };
   return arriving ? [edge, face] : [face, edge];
 }

@@ -1,3 +1,4 @@
+import { createPetals } from "./environment/Petals";
 import { createQuality } from './core/quality';
 import { createAtmosphere } from './environment/Atmosphere';
 import { createOcean } from './environment/Ocean';
@@ -37,6 +38,8 @@ function start(context: WebGL2RenderingContext) {
   scene.add(shower.mesh);
   const ocean = createOcean(stageRoot, time!, refresh);
   scene.add(ocean.mesh);
+  const petals = createPetals(ocean.ripple);
+  scene.add(petals.mesh);
   const atmosphere = createAtmosphere(stageRoot, time!, listeners.signal);
   scene.add(atmosphere.mesh);
   let paused = lab ? motion.matches : reduced;
@@ -44,6 +47,7 @@ function start(context: WebGL2RenderingContext) {
   let intensity = 1;
   stageRoot.addEventListener('chapter', event => {
     const id = (event as CustomEvent<string>).detail;
+    if (!reduced) petals.enter(id);
     intensity = id === 'letter' ? .15 : id === 'envelope' ? .5 : id === 'midnight' ? .3 : 1;
     refresh();
   }, options);
@@ -79,6 +83,7 @@ function start(context: WebGL2RenderingContext) {
     last = now;
     time!.value += delta;
     atmosphere.update(delta);
+    petals.update(delta, time!.value);
     if (portrait) elapsed = Math.min(duration, elapsed + delta);
     if (quality.sample(ms)) {
       refresh();
@@ -147,6 +152,7 @@ function start(context: WebGL2RenderingContext) {
     shower.resize(width, height, quality.particles * intensity);
     ocean.resize(width, height, !portrait);
     atmosphere.resize(width, height, ratio, !portrait, quality.particles);
+    petals.resize(width, height, quality.particles);
     if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
       renderer.setDrawingBufferSize(width, height, ratio);
     }
@@ -224,6 +230,7 @@ function start(context: WebGL2RenderingContext) {
     shower.dispose();
     ocean.dispose();
     atmosphere.dispose();
+    petals.dispose();
     stars.geometry.dispose();
     stars.material.dispose();
     renderer.dispose();
