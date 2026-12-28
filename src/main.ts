@@ -2,11 +2,17 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { pixelRatio } from './core/graphics';
 import { createStars } from './effects/Stars';
 import { createStarShower } from './effects/StarShower';
+import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
 
 const canvas = document.querySelector('canvas')!;
 const status = document.querySelector('[role=status]')!;
-const button = document.querySelector('button')!;
+const button = document.querySelector<HTMLButtonElement>('#toggle')!;
+const pick = document.querySelector<HTMLButtonElement>('#pick')!;
+const file = document.querySelector<HTMLInputElement>('#file')!;
+const replay = document.querySelector<HTMLButtonElement>('#replay')!;
+const slider = document.querySelector<HTMLInputElement>('input[type=range]')!;
+const mount = document.querySelector<HTMLElement>('#portrait')!;
 
 function start(context: WebGL2RenderingContext) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true });
@@ -25,21 +31,82 @@ function start(context: WebGL2RenderingContext) {
   let frame = 0;
   let last = 0;
 
-  function tick(now: number) {
-    if (last) time!.value += Math.min(0.05, (now - last) / 1000);
-    last = now;
+  let portrait: ReturnType<typeof createPortrait> | undefined;
+  let url = '';
+  let elapsed = 0;
+  let warning = '';
+
+  function update() {
+    portrait?.seek(elapsed);
+    const message = lost ? 'Waiting for graphics to recover…' : warning ||
+      (portrait ? stage(elapsed) : 'Star shower') + (paused ? ' · Paused' : '');
+    if (status.textContent !== message) status.textContent = message;
+    if (portrait) slider.value = String(elapsed);
     renderer.render(scene, camera);
+  }
+
+  function tick(now: number) {
+    const delta = last ? Math.min(0.25, (now - last) / 1000) : 0;
+    last = now;
+    time!.value += delta;
+    if (portrait) elapsed = Math.min(duration, elapsed + delta);
+    update();
     frame = requestAnimationFrame(tick);
+  }
+
+  /** Only the current image retains its object URL. No upload or persistent storage. */
+  async function loadPhoto() {
+    const input = file.files?.[0];
+    file.value = '';
+    if (!input || pick.disabled) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(input.type) ||
+        input.size > 15 * 1024 * 1024) {
+      warning = 'Choose a JPG, PNG or WebP up to 15 MB.';
+      refresh();
+      return;
+    }
+    pick.disabled = true;
+    const next = URL.createObjectURL(input);
+    const image = new Image();
+    image.alt = 'Selected photograph';
+    image.src = next;
+    try {
+      await image.decode();
+      if (listeners.signal.aborted) return;
+      const aspect = image.naturalWidth / image.naturalHeight;
+      if (aspect < 0.1 || aspect > 10) throw new Error('Unsupported aspect ratio');
+      const candidate = createPortrait(image, Math.min(innerWidth, innerHeight) < 768 ? 30000 : 80000);
+      if (portrait) {
+        scene.remove(portrait.mesh);
+        portrait.dispose();
+        URL.revokeObjectURL(url);
+      }
+      url = next;
+      portrait = candidate;
+      mount.replaceChildren(image);
+      scene.add(candidate.mesh);
+      shower.mesh.visible = false;
+      document.querySelector('section')!.hidden = true;
+      slider.hidden = replay.hidden = false;
+      warning = '';
+      elapsed = motion.matches ? duration : 0;
+      paused = motion.matches;
+    } catch {
+      warning = 'Could not read this photo. Try a different image.';
+    } finally {
+      if (url !== next) URL.revokeObjectURL(next);
+      pick.disabled = false;
+    }
+    refresh();
   }
 
   // A single owner for scheduling prevents duplicate loops after tab switches.
   function refresh() {
     cancelAnimationFrame(frame);
     last = 0;
-    button.hidden = lost;
-    button.textContent = paused ? 'Play stars' : 'Pause stars';
-    status.textContent = lost ? 'Waiting for graphics to recover…'
-      : paused ? 'Stars paused' : 'Star shower active';
+    document.querySelector('nav')!.hidden = lost;
+    button.textContent = paused ? 'Play' : 'Pause';
+    if (lost) status.textContent = 'Waiting for graphics to recover…';
     if (lost || document.hidden) return;
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
@@ -50,10 +117,23 @@ function start(context: WebGL2RenderingContext) {
     shower.resize(width, height);
     renderer.setDrawingBufferSize(width, height, ratio);
     stars.geometry.setDrawRange(0, Math.min(3200, Math.max(650, Math.round(width * height / 460))));
-    renderer.render(scene, camera);
+    portrait?.resize(width, height, ratio);
+    update();
     if (!paused) frame = requestAnimationFrame(tick);
   }
 
+  pick.addEventListener('click', () => file.click(), options);
+  file.addEventListener('change', loadPhoto, options);
+  slider.addEventListener('input', () => {
+    elapsed = slider.valueAsNumber;
+    paused = true;
+    refresh();
+  }, options);
+  replay.addEventListener('click', () => {
+    elapsed = 0;
+    paused = false;
+    refresh();
+  }, options);
   button.addEventListener('click', () => { paused = !paused; refresh(); }, options);
   motion.addEventListener('change', () => { paused = motion.matches; refresh(); }, options);
   window.addEventListener('resize', refresh, options);
@@ -69,6 +149,8 @@ function start(context: WebGL2RenderingContext) {
   function dispose() {
     listeners.abort();
     cancelAnimationFrame(frame);
+    portrait?.dispose();
+    if (url) URL.revokeObjectURL(url);
     shower.dispose();
     stars.geometry.dispose();
     stars.material.dispose();

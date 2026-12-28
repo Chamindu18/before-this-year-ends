@@ -25,3 +25,29 @@ button {
   border-radius: 3rem; font: 1rem Georgia,serif;
 }
 button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+section { transform: translateY(-8vh); }
+#portrait {
+  position: fixed; inset: 4% 4% 26%; display: grid; place-items: center;
+  pointer-events: none;
+}
+#portrait img {
+  position: absolute; inset: 0; margin: auto; opacity: 0;
+  width: auto; height: auto; max-width: 100%; max-height: 100%;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent),
+    linear-gradient(to bottom, transparent, black 1.8%, black 93%, transparent);
+  mask-composite: intersect;
+}
+footer {
+  position: fixed; bottom: max(4vh, env(safe-area-inset-bottom)); width: 100%;
+  text-align: center; padding-inline: 6px;
+}
+footer p { margin: 0 0 .4rem; }
+input[type=range] { width: min(80vw, 26rem); accent-color: #ffd28a; height: 24px; margin: 0; }
+button { margin: 3px 1px; padding: .5rem .8rem; font-size: .95rem; }
+#pick { background: #ffdb9d; color: #251a20; }
+@media(max-height: 580px) {
+  #portrait { inset: 2% 4% 122px; }
+  footer { bottom: 4px; }
+  .ornament { display: none; }
+  section { transform: translateY(-14vh); }
+}
