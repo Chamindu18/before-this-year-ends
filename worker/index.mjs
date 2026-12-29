@@ -56,7 +56,9 @@ async function handle(req, env) {
   if (!head && req.method !== 'GET') return reply(405)
   if (pathname === '/favicon.svg') return reply(200,icon,{'Content-Type':'image/svg+xml'})
   const preview = local && pathname === '/' && new URL(req.url).searchParams.get('preview') === 'lock'
-  const cookie = preview ? undefined : req.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(name+'='))
+  // Force the gate for an explicit invitation without disrupting other tabs.
+  const invitation = pathname === '/' && new URL(req.url).searchParams.get('entry') === 'invite'
+  const cookie = (preview || invitation) ? undefined : req.headers.get('Cookie')?.split(/;\s*/).find(c=>c.startsWith(name+'='))
   const [expiry,mac] = cookie?.slice(name.length+1).split('.') || []
   if (/^\d{10}$/.test(expiry) && Number(expiry)>now && equal(mac,await signature(env,origin,expiry))) {
     const asset = await env.ASSETS.fetch(req)

@@ -4,14 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#050d1c" />
+    <script>
+      // A fresh invitation can arrive on a new document or in an open story tab.
+      function openInvitation() {
+        if (!new URLSearchParams(location.hash.slice(1)).has('invite')) return
+        document.documentElement.hidden = true
+        const entry = location.search === '?motion=off' ? '/?entry=invite&motion=off' : '/?entry=invite'
+        location.replace(entry + location.hash)
+      }
+      addEventListener('hashchange', openInvitation)
+      openInvitation()
+    </script>
     <title>Before This Year Ends</title>
     <style>
-      html.arriving::before{content:"";position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 48%,#ffe3a6 0%,#cc8756 13%,#70434a 31%,#232039 57%,#081224 85%);pointer-events:none}
-      html.arriving .invitation{visibility:hidden}
       html.arriving{background:#071125}
-      html.landing::before{animation:veil-out 1.05s ease forwards}
+      html.arriving .invitation{visibility:hidden}
       html.landing .invitation{visibility:visible}
-      @keyframes veil-out{to{opacity:0}}
+      #arrival-sky{position:fixed;inset:0;z-index:2147483647;width:100%;height:100%;pointer-events:none}
     </style>
     <script>
       (() => {
@@ -21,38 +30,49 @@
           sessionStorage.removeItem('globeArrival')
         } catch { return }
         if (!arrival || Math.abs(Date.now() - arrival.time) > 15000) return
+        /* star-flight */
         const root = document.documentElement
         root.classList.add('arriving')
+        const overlay = document.createElement('canvas')
+        overlay.id = 'arrival-sky'
+        overlay.setAttribute('aria-hidden','true')
+        root.append(overlay)
+        const now = () => performance.timeOrigin + performance.now()
+        const start = Math.max(now()-3800,arrival.start || now()-3580)
+        const stop = arrival.full ? launchFlight(overlay,start) : () => {}
         const art = new Image()
         art.src = '/opening/globe.webp'
-        const clear = () => root.classList.remove('arriving','landing')
-        const fallback = setTimeout(clear, 8500)
+        const clear = () => {
+          stop()
+          overlay.remove()
+          root.classList.remove('arriving','landing')
+        }
+        const fallback = setTimeout(clear, 10000)
         async function land() {
           await art.decode()
           const button = document.querySelector('#enter-world')
           if (!button || !root.classList.contains('arriving')) return clear()
+          if (arrival.full) await new Promise(done=>setTimeout(done,Math.max(0,5250-(now()-start))))
+          if (!root.classList.contains('arriving')) return
           const easing = 'cubic-bezier(.19,.68,.22,1)'
+          root.classList.add('landing')
           if (arrival.full && button.animate) {
-            button.animate({
-              transformOrigin:['50% 40%','50% 40%'],
-              transform:['scale(1.045)','scale(1)']
-            },{duration:1460,easing})
+            overlay.animate({opacity:[1,0]},{duration:1120,fill:'forwards',easing:'ease-in-out'})
+            button.animate({transform:['scale(.985)','scale(1)']},{duration:1150,easing})
             for(const node of document.querySelectorAll('.globe-copy,.invitation-prompt')){
-              node.animate({opacity:[0,1],transform:['translateY(14px)','none']},
-                {duration:720,delay:760,fill:'backwards',easing})
+              node.animate({opacity:[0,1],transform:['translateY(12px)','none']},
+                {duration:740,delay:850,fill:'backwards',easing})
             }
           }
-          root.classList.add('landing')
           clearTimeout(fallback)
-          setTimeout(clear,1100)
+          setTimeout(clear,arrival.full?1150:0)
         }
         addEventListener('DOMContentLoaded',()=>land().catch(clear),{once:true})
       })()
     </script>
-    <style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}</style>
+
     <link rel="icon" href="/favicon.svg" />
     <meta name="robots" content="noindex,nofollow" />
-    <script>if (location.hash.startsWith("#invite=")) history.replaceState(null, "", "/")</script>
     <link rel="preload" as="image" href="/assets/environment/sky.webp" />
     <link rel="preload" as="image" href="/assets/environment/skyline.webp" />
     <script type="module" src="/src/main.ts"></script>

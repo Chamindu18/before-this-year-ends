@@ -23,6 +23,7 @@ export function createSound(signal: AbortSignal) {
   let retry = false;
   function sync() {
     const request = ++attempt;
+    delete button.dataset.retry;
     const quiet = muted || document.hidden || !active;
     button.textContent = retry && !muted ? 'Resume music' : muted ? 'Sound off' : 'Sound on';
     button.setAttribute('aria-pressed', String(!muted));
@@ -42,6 +43,7 @@ export function createSound(signal: AbortSignal) {
         }).catch(error => {
           if (signal.aborted || request !== attempt || error.name !== 'NotAllowedError') return;
           retry = true;
+          button.dataset.retry = "true";
           button.textContent = 'Resume music';
         });
       }

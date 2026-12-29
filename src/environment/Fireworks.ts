@@ -56,7 +56,9 @@ export function fireworks(root: HTMLElement) {
     if(active) root.dataset.count='5';
     else delete root.dataset.count;
   }
+  let shellReach = 1.12;
   function resize(width:number,height:number,ratio:number,quality:number){
+    shellReach = Number(getComputedStyle(root).getPropertyValue("--shell-reach")) || 1.12;
     w=width;h=height;density.value=ratio;budget=quality*(w<700?.63:1);
   }
   function update(dt:number){
@@ -110,7 +112,7 @@ export function fireworks(root: HTMLElement) {
         for(let j=0;j<trails;j++){
           const t=age-j*(willow?.025:.015);
           if(t<0)break;
-          const reach=r*unit*1.12*(1-Math.exp(-2.5*t));
+          const reach=r*unit*shellReach*(1-Math.exp(-2.5*t));
           const px=x+(a*reach+t*3)/w;
           const py=y+(b*reach+t*t*unit*(willow?.045:heart?.009:.023))/h;
           if(py>.73)continue;

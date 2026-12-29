@@ -1,3 +1,4 @@
+import { flightSource } from './flight.mjs'
 import { client } from "./unlock-ui.mjs"
 export const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#09152b"/><path fill="#ffdb94" d="M32 8Q34 30 54 32Q34 34 32 56Q30 34 10 32Q30 30 32 8"/></svg>'
 
@@ -9,7 +10,7 @@ export const gate = nonce => `<!doctype html>
 <meta property="og:description" content="A small surprise awaits under the stars.">
 <meta name="theme-color" content="#071126"><link rel="icon" href="/favicon.svg">
 <style nonce="${nonce}">
-@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}
+
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff2db;text-align:center;font:16px/1.55 system-ui;background:
 radial-gradient(ellipse at 50% 19%,#46527a66,transparent 42%),
@@ -47,9 +48,17 @@ output{display:block;color:#ffc0cd;min-height:3em;margin-top:12px}
 @keyframes breathe{0%,100%{opacity:.5;scale:.91}42%{opacity:1;scale:1.08}}
 @keyframes glimmer{from{background-position:100%}to{background-position:0%}}
 .wheel .picked{background:linear-gradient(100deg,#ffda95 35%,white 50%,#ffda95 65%) 0/300% 100%;background-clip:text;color:transparent;animation:glimmer .65s ease-out}
-#portal{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(ellipse at 50% 48%,#ffe3a6 0%,#cc8756 13%,#70434a 31%,#232039 57%,#081224 85%)}
+#portal{position:fixed;inset:0;pointer-events:none;z-index:4}
 #note{z-index:3}
 #light{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:2;background:radial-gradient(closest-side,#fffbe5,#ffc46088 22%,transparent 80%)}
+@media (max-width:600px) and (orientation:portrait) and (pointer:coarse){
+  :root{color-scheme:only light}
+  main{width:min(89vw,420px);padding:16px 0}
+  #lock{width:min(29vw,16svh)}
+  h1{font-size:min(8vw,5svh);margin:12px auto}
+  #date{--row:clamp(44px,6svh,50px)}
+  .wheel{font-size:clamp(16px,4.5vw,19px)}
+}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <main><div id="lock">
@@ -78,5 +87,6 @@ output{display:block;color:#ffc0cd;min-height:3em;margin-top:12px}
 <button>Unlock our world ♡</button>
 </form><output aria-live="polite"></output>
 </section></main>
-<div id="portal"></div><div id="light"></div><div id="note" role="status"></div><canvas id="fx" aria-hidden="true"></canvas>
-<script nonce="${nonce}">${client}</script></body></html>`
+<canvas id="portal" aria-hidden="true"></canvas><div id="light"></div><div id="note" role="status"></div><canvas id="fx" aria-hidden="true"></canvas>
+<script nonce="${nonce}">const launchFlight = ${flightSource}
+${client}</script></body></html>`

@@ -9,7 +9,7 @@ function readLink(){
     if(token!==null)sessionStorage.setItem('pendingInvite',token)
     invite=token??sessionStorage.getItem('pendingInvite')??''
   }catch{invite=token??''}
-  if(token!==null)history.replaceState(null,'',motion?'/':'/?motion=off')
+  if(token!==null)history.replaceState(null,'',motion?'/?entry=invite':'/?entry=invite&motion=off')
   const missing=!/^[a-zA-Z0-9_-]{43}$/.test(invite)
   form.hidden=missing
   btn.disabled=missing||busy
@@ -73,7 +73,7 @@ function burst([x,y],count,pink=false){
       pink,start:performance.now(),life:650+rand()*800})
   }
 }
-let unlockTime=0, journey=0
+let unlockTime=0, journey=false
 function sky(){
   const back=$('#sky').getContext('2d'), front=$('#fx').getContext('2d')
   function resize(){
@@ -97,6 +97,7 @@ function sky(){
   }
   let last=-100
   function frame(t){
+    if(journey)return
     if(motion)requestAnimationFrame(frame)
     if(!journey && t-last<30)return
     last=t
@@ -134,22 +135,6 @@ function sky(){
     if(phase<1){
       const x=w*(.86-.35*phase), y=h*(.03+.27*phase)
       for(let i=0;i<36;i++)dot(back,x+i*2,y-i*1.4,1.6-i*.035,(1-i/36)*Math.sin(phase*Math.PI))
-    }
-    // Project stable star positions through a moving camera. Keep the count bounded.
-    if(journey){
-      const u=Math.max(0,Math.min(1,(t-journey)/1580))
-      for(const [x,y,z] of stars){
-        const depth=1.12+z*.86-u*u*1.55
-        if(depth<.09)continue
-        const k=1/depth, alpha=Math.min(1,u*5,depth*4)
-        const dx=(x-.5)*w*.83*k, dy=(y-.5)*h*(.13+.84*u)*k
-        const radius=Math.min(4,(.8+z)*k)
-        for(let j=3;j>=0;j--){
-          const f=1-j*u*u*.014
-          dot(front,w/2+dx*f,h/2+dy*f,radius*(1-j*.18),alpha/(1+j*2))
-        }
-        dot(front,w/2+dx,h/2+dy,radius*3,alpha*.1)
-      }
     }
     if(unlockTime && elapsed>1350 && elapsed<3100){
       const u=(elapsed-1350)/1750
@@ -205,14 +190,14 @@ async function reveal(){
   }else $('main').hidden=true
   play(note,{opacity:[0,1]},full?1850:0,360)
   await wait(full?3180:1450)
-  await ready
-  if(full)journey=performance.now()
+  const start=performance.timeOrigin+performance.now()
   play(note,full?{opacity:[1,0],transform:['scale(1)','scale(1.045)']}:{opacity:[1,0]},0,520)
-  // Both documents use the same opaque gradient at the navigation boundary.
-  const bloom=play(portal,{opacity:[0,1]},full?520:0,full?1060:420)
-  if(bloom?.finished)await bloom.finished.catch(()=>{})
-  else await wait(full?1580:420)
-  try{sessionStorage.setItem('globeArrival',JSON.stringify({full,time:Date.now()}))}catch{}
+  if(full){
+    journey=true
+    launchFlight(portal,start)
+  }
+  await Promise.all([ready,wait(full?3580:420)])
+  try{sessionStorage.setItem('globeArrival',JSON.stringify({full,time:Date.now(),start}))}catch{}
   location.replace(motion?'/':'/?motion=off')
 }
 form.onsubmit=async e=>{

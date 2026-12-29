@@ -65,3 +65,12 @@ test('private responses are not cached and unlock only accepts POST', async()=>{
   }
   assert.equal((await get('/unlock',cookie)).status,405)
 })
+
+test('explicit invitation shows date wheels even with a session, clean reload stays authenticated',async()=>{
+  const cookie=(await unlock()).headers.get('set-cookie').split(';')[0]
+  const response=await get('/?entry=invite',cookie)
+  assert.match(await response.text(),/class="wheel"/)
+  assert.equal(response.headers.get('set-cookie'),null)
+  assert.equal(await (await get('/',cookie)).text(),'private')
+  assert.equal((await get('/images/memories/us.webp?entry=invite')).status,404)
+})

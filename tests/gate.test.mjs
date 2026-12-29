@@ -67,7 +67,7 @@ test('animated success waits for the artwork and redirects once even on repeated
   assert.equal(location.url,undefined)
   timers.find(t=>t.ms===3180).fn()
   await new Promise(resolve=>setImmediate(resolve))
-  timers.find(t=>t.ms===1580).fn()
+  timers.find(t=>t.ms===3580).fn()
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(location.url,'/')
 })
@@ -84,22 +84,23 @@ for (const full of [true,false]) {
     }
     let payload=JSON.stringify({full,time:Date.now()})
     vm.runInNewContext(script,{
+      performance,launchFlight:()=>()=>{},
       sessionStorage:{getItem:()=>payload,removeItem:()=>{payload=null}},
       document:{
-        documentElement:{dataset:{},classList:{
+        createElement:()=>({setAttribute(){},animate(){},remove(){}}),documentElement:{append(){},dataset:{},classList:{
           add:name=>classes.add(name),contains:name=>classes.has(name),
           remove:(...names)=>names.forEach(n=>classes.delete(n))
         }},
         querySelector:()=>button,querySelectorAll:()=>[]
       },
       Image:class {decode(){return Promise.resolve()}},
-      innerWidth:360,innerHeight:800,setTimeout(){},clearTimeout(){},
+      innerWidth:360,innerHeight:800,setTimeout(fn,ms){if(ms<6000)fn()},clearTimeout(){},
       addEventListener:(name,fn)=>{events[name]=fn}
     })
     assert.equal(payload,null)
     assert.ok(classes.has('arriving'))
     await events.DOMContentLoaded()
-    assert.ok(classes.has('landing'))
+    assert.equal(classes.has('arriving'),false)
     assert.equal(animations.length,Number(full))
   })
 }
@@ -109,12 +110,55 @@ test('the gate animates on load without a motion checkbox',()=>{
   preview(true)
 })
 
-test('gate and landing share a full-screen bloom without an enlarged photo',async()=>{
+test('gate and landing use the flight without a full-screen glow or oversized photo',async()=>{
   const {readFileSync}=await import('node:fs')
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  const outgoing=gate('test').match(/#portal\{[^}]*background:([^}]+)/)?.[1]
-  assert.ok(outgoing?.startsWith('radial-gradient('))
-  assert.ok(html.includes('background:'+outgoing))
-  assert.doesNotMatch(gate('test')+html,/200vw|215vh|polygon\(/)
-  assert.match(html,/scale\(1\.045\)/)
+  assert.match(gate('test'),/launchFlight\(portal,start\)/)
+  assert.match(html,/launchFlight\(overlay,start\)/)
+  assert.doesNotMatch(gate('test')+html,/200vw|215vh|#ffe3a6|veil-out/)
 })
+
+test('new and same-tab invite visits route the fragment to the gate, ordinary reload stays put',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+  const script=html.split('<script>')[1].split('</script>')[0]
+  for(const fresh of [true,false]){
+    const hash='#invite='+'z'.repeat(43)
+    const location={hash:fresh?hash:'',search:'',replace(url){this.url=url}}
+    const events={}
+    vm.runInNewContext(script,{location,document:{documentElement:{}},URLSearchParams,
+      addEventListener:(name,fn)=>{events[name]=fn}})
+    if(!fresh){
+      assert.equal(location.url,undefined)
+      location.hash=hash
+      events.hashchange()
+    }
+    assert.equal(location.url,'/?entry=invite'+hash)
+  }
+})
+
+for (const [width,height] of [[360,644],[1920,920]]) {
+  test('stars converge on measured glass at '+width+'px and stop on cleanup',async()=>{
+    const {flightSource}=await import('../worker/flight.mjs')
+    const dots=[]
+    const glass=width===360?{left:40,top:142,width:280,height:280}:{left:1100,top:55,width:610,height:610}
+    let draw,stopped=false
+    const ctx={beginPath(){},clearRect(){dots.length=0},setTransform(){},fill(){},fillRect(){},
+      arc(x,y,r){assert.ok([x,y,r].every(Number.isFinite));dots.push([x,y])}}
+    const stop=vm.runInNewContext('('+flightSource+')(canvas,0)',{
+      innerWidth:width,innerHeight:height,devicePixelRatio:3,
+      canvas:{getContext:()=>ctx},performance:{timeOrigin:0,now:()=>0},
+      document:{querySelector:()=>({getBoundingClientRect:()=>glass})},
+      requestAnimationFrame(fn){draw=fn;return 42},cancelAnimationFrame(id){stopped=id===42}
+    })
+    for(const t of [700,1800,2900,3300,4100,5400,11000])draw(t)
+    const count=width===360?290:620
+    const rim=dots.slice(-2*count).filter((_,i)=>i%6===0)
+    for(const [x,y] of rim){
+      const radius=glass.width/2
+      assert.ok(Math.abs(Math.hypot(x-glass.left-radius,y-glass.top-radius)-radius)<.01)
+    }
+    stop()
+    assert.ok(stopped)
+  })
+}

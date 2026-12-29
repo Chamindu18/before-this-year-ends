@@ -13,13 +13,14 @@ import './styles/global.css';
 import { mountStory } from './story/mountStory';
 
 import './styles/finale.css';
+import './styles/phone.css';
 
 const params = new URLSearchParams(location.search);
 const lab = import.meta.env.DEV && params.has('lab');
 const reduced = params.get('motion') === 'off';
 const stageRoot = document.querySelector('main')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
-const canvas = document.querySelector('canvas')!;
+const canvas = document.querySelector<HTMLCanvasElement>('main > canvas')!;
 const status = document.querySelector('[role=status]')!;
 const button = document.querySelector<HTMLButtonElement>('#toggle')!;
 const pick = document.querySelector<HTMLButtonElement>('#pick')!;
