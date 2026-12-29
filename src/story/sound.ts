@@ -1,0 +1,155 @@
+/** All effects share a single context and one reusable noise buffer. */
+export function createSound(signal: AbortSignal) {
+  let ctx: AudioContext | undefined;
+  let master: GainNode;
+  let noise: AudioBuffer;
+  let music: HTMLAudioElement | undefined;
+  let muted = false;
+  let active = false;
+  let level = 0;
+  let scene = '';
+  const button = document.createElement('button');
+  button.id = 'audio-toggle';
+  button.hidden = true;
+  document.querySelector('main')!.append(button);
+
+  function gain(node: GainNode, value: number) {
+    const t = ctx!.currentTime;
+    node.gain.cancelScheduledValues(t);
+    node.gain.setTargetAtTime(value, t, .2);
+  }
+
+  function sync() {
+    const quiet = muted || document.hidden || !active;
+    button.textContent = muted ? 'Sound off' : 'Sound on';
+    button.setAttribute('aria-pressed', String(!muted));
+    if (ctx) {
+      gain(master, quiet ? 0 : .45);
+      if (quiet) void ctx.suspend().catch(() => {});
+      else void ctx.resume().catch(() => {});
+    }
+    if (music) {
+      music.volume = level;
+      if (quiet) music.pause();
+      else void music.play().catch(() => {});
+    }
+  }
+
+  function start() {
+    active = true;
+    button.hidden = false;
+    if (!ctx && window.AudioContext) {
+      try {
+        ctx = new AudioContext();
+        master = ctx.createGain();
+        master.gain.value = 0;
+        master.connect(ctx.destination);
+        noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = 2 * Math.random() - 1;
+        const wind = ctx.createBufferSource();
+        wind.buffer = noise;
+        wind.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.frequency.value = 580;
+        const volume = ctx.createGain();
+        volume.gain.value = .075;
+        const swell = ctx.createOscillator();
+        swell.frequency.value = .13;
+        const depth = ctx.createGain();
+        depth.gain.value = .035;
+        swell.connect(depth).connect(volume.gain);
+        wind.connect(filter).connect(volume).connect(master);
+        swell.start();
+        wind.start();
+      } catch { void ctx?.close(); ctx = undefined; }
+    }
+    if (!music && import.meta.env.VITE_STORY_MUSIC !== '0') {
+      music = new Audio(import.meta.env.BASE_URL + 'audio/story.mp3');
+      music.loop = true;
+      music.onerror = () => console.warn('Optional soundtrack unavailable. Continuing with effects.');
+    }
+    sync();
+  }
+
+  function cue(kind: 'paper' | 'seal' | 'water' | 'ink' | 'tap') {
+    if (!ctx || muted || !active || document.hidden) return;
+    const audio = ctx;
+    const count = kind === 'water' ? 4 : kind === 'paper' ? 3 : 1;
+    for (let i = 0; i < count; i++) {
+      const t = audio.currentTime + i * .055;
+      const duration = { water:.14, ink:.055, paper:.23, seal:.09, tap:.32 }[kind];
+      const env = audio.createGain();
+      env.gain.setValueAtTime(.0001, t);
+      env.gain.exponentialRampToValueAtTime(kind === 'ink' ? .025 : .11, t + duration * .14);
+      env.gain.exponentialRampToValueAtTime(.0001, t + duration);
+      env.connect(master);
+      if (kind === 'tap' || kind === 'water') {
+        const tone = audio.createOscillator();
+        const hz = kind === 'tap' ? 1110 : 380 + Math.random() * 430;
+        tone.frequency.setValueAtTime(hz, t);
+        if (kind === 'water') tone.frequency.exponentialRampToValueAtTime(hz * 1.6, t + .07);
+        tone.connect(env);
+        tone.start(t);
+        tone.stop(t + duration);
+      } else {
+        const source = audio.createBufferSource();
+        source.buffer = noise;
+        const band = audio.createBiquadFilter();
+        band.type = 'bandpass';
+        band.frequency.setValueAtTime(kind === 'seal' ? 650 : 3400, t);
+        band.frequency.exponentialRampToValueAtTime(kind === 'seal' ? 180 : 1200 + i * 500, t + duration);
+        source.connect(band).connect(env);
+        source.start(t, Math.random());
+        source.stop(t + duration);
+      }
+    }
+  }
+
+  function direct(id: string) {
+    scene = id;
+    if (scene === 'welcome') {
+      level = 0;
+      active = false;
+      sync();
+      if (music) music.currentTime = 0;
+      button.hidden = true;
+    }
+  }
+  function fade() {
+    if (!active || !music || muted || document.hidden) return;
+    const goal = scene === 'letter' ? .11 : scene === 'forever' ? 0 : scene === 'midnight' ? .16 : .28;
+    level += (goal - level) * (goal === 0 ? .055 : .09);
+    if (!goal && level < .002) { level = 0; music.pause(); }
+    if (music && active) music.volume = level;
+  }
+  const timer = window.setInterval(fade, 100);
+  button.addEventListener('click', () => { muted = !muted; sync(); }, { signal });
+  document.addEventListener('visibilitychange', sync, { signal });
+  signal.addEventListener('abort', () => {
+    clearInterval(timer);
+    music?.pause();
+    void ctx?.close();
+    button.remove();
+  });
+  document.querySelector('main')!.addEventListener('fire-cue', event => {
+    if (!ctx || !active || muted || document.hidden) return;
+    const kind = (event as CustomEvent<string>).detail;
+    const t = ctx.currentTime;
+    const boom = kind === 'boom', tick = kind === 'tick';
+    const source = ctx.createBufferSource();
+    source.buffer = noise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = boom ? 'lowpass' : 'bandpass';
+    filter.frequency.setValueAtTime(boom ? 1500 : tick ? 2200 : 470, t);
+    filter.frequency.exponentialRampToValueAtTime(boom ? 90 : tick ? 800 : 2900, t + (boom ? .55 : .38));
+    const env = ctx.createGain();
+    const end = t + (boom ? 1.65 : tick ? .09 : .83);
+    env.gain.setValueAtTime(.001,t);
+    env.gain.exponentialRampToValueAtTime(boom ? .65 : .18,t + (boom || tick ? .008 : .25));
+    env.gain.exponentialRampToValueAtTime(.0001,end);
+    source.connect(filter).connect(env).connect(master);
+    source.start(t); source.stop(end);
+  }, {signal});
+  return { start, cue, direct };
+}

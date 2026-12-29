@@ -1,0 +1,49 @@
+.continuation {
+ position:fixed;z-index:3;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(14px,3.2dvh,40px));
+ width:min(92vw,490px);display:grid;grid-template-columns:auto minmax(0,auto) auto;justify-content:center;
+ align-items:center;gap:10px;text-align:center;color:#ffe2a7;text-shadow:0 1px 6px #000,0 0 12px #110b04;
+ font:italic 600 clamp(17px,2.35dvh,23px)/1.15 Cormorant,Georgia,serif;
+ pointer-events:none;animation:cue-in .55s both
+}
+.continuation[hidden]{display:none}
+.continuation::before {content:'';position:absolute;inset:-20px -3%;background:radial-gradient(ellipse,#040919d9,transparent 72%);z-index:-1}
+.continuation span:first-child {font:18px Georgia;animation:cue-spin 9s linear infinite}
+.continuation i {display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;margin:2px;animation:cue-dot 1.4s infinite}
+.continuation i:nth-child(2){animation-delay:.2s}
+.continuation i:last-child{animation-delay:.4s}
+.continuation b {grid-column:1/-1;width:min(42vw,190px);height:2px;justify-self:center;background:linear-gradient(90deg,#bc874b,#fff0c9);transform-origin:left;box-shadow:0 0 6px #ffcf7877}
+.continuation::after {content:'';position:absolute;bottom:0;left:50%;translate:-50%;width:min(42vw,190px);height:2px;background:#ffe4aa36}
+@keyframes cue-spin {to{rotate:360deg}}
+@keyframes cue-dot {0%,70%,100%{opacity:.24}35%{opacity:1;translate:0 -2px}}
+@keyframes cue-in {from{opacity:0;translate:-50% 6px}}
+@media(max-height:520px) {
+ .continuation {font-size:15px;bottom:calc(env(safe-area-inset-bottom,0px) + 7px);gap:5px}
+ main.story.moving[data-scene=heart] #message {top:63dvh}
+ main.story.moving[data-scene=heart] #message #hint {font-size:14px;line-height:1.2;max-width:52ch}
+}
+main #seal .wax.shard,#seal .wax-dust {display:none}
+.moving #seal.opening .wax:not(.shard) {visibility:hidden;animation:none}
+.moving #seal.opening .wax.shard {display:grid;animation:wax-break .7s both;pointer-events:none}
+#seal .shard.left {clip-path:polygon(0 0,54% 0,42% 34%,57% 47%,43% 66%,52% 100%,0 100%);--sign:-1}
+#seal .shard.right {clip-path:polygon(54% 0,100% 0,100% 100%,52% 100%,43% 66%,57% 47%,42% 34%);--sign:1}
+.moving #seal.opening .wax-dust {display:block;position:absolute;left:50%;top:54%;width:4px;height:4px;background:#fff1a7;box-shadow:0 0 6px #ffbc39;pointer-events:none;animation:wax-scatter .55s .14s both}
+.moving #seal.opening .flap {animation-delay:.56s}
+.moving #seal.opening .note {animation-delay:1.15s}
+@keyframes wax-break {
+ 0% {scale:1}
+ 18% {scale:.95;filter:brightness(1.45)}
+ 34% {translate:calc(var(--sign)*3px) 1px}
+ 55% {opacity:1}
+ 100% {translate:calc(var(--sign)*65%) 48%;rotate:calc(var(--sign)*27deg);opacity:0}
+}
+@keyframes wax-scatter {
+ from{opacity:0;transform:scale(.3)}
+ 22%{opacity:1}
+ to{transform:translate(var(--x),var(--y)) rotate(160deg) scale(.4);opacity:0}
+}
+.moving #seal.opening .shard.left::after {
+ content:'';position:absolute;inset:0;background:#ffe8a0;
+ clip-path:polygon(54% 0,42% 34%,57% 47%,43% 66%,52% 100%,49% 100%,40% 66%,54% 47%,39% 34%,51% 0);
+ animation:trace-crack .28s both
+}
+@keyframes trace-crack {from{mask-image:linear-gradient(black,black);mask-repeat:no-repeat;mask-size:100% 0}to{mask-image:linear-gradient(black,black);mask-repeat:no-repeat;mask-size:100% 100%}}

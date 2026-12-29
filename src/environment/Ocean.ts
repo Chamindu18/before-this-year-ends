@@ -72,8 +72,10 @@ export function createOcean(root: HTMLElement, clock: { value: number }, ready: 
     const line = shore.getBoundingClientRect();
     const city = ridge.getBoundingClientRect();
     const disc = moon.getBoundingClientRect();
-    view.set(width, height, line.top, (disc.left + .5 * disc.width) / width);
-    coast.set(city.left / width, width / city.width);
+    const frame = root.querySelector('.atmosphere')!.getBoundingClientRect();
+    view.set(width, height, (line.top - frame.top) * height / frame.height,
+      (disc.left + .5 * disc.width - frame.left) / frame.width);
+    coast.set((city.left - frame.left) / frame.width, frame.width / city.width);
   }
 
   /** Normalized coordinates also allow future rose interactions to displace the water. */

@@ -1,0 +1,94 @@
+.desk,.wish-sky {display:none;position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.story:is([data-scene=envelope],[data-scene=letter]) .desk {
+ display:block;background:radial-gradient(ellipse at 50% 35%,#88513738,#150808aa 80%),
+ repeating-linear-gradient(176deg,#51281133 0 2px,transparent 4px 8px),
+ repeating-linear-gradient(181deg,#401d1140 0 1px,#38161122 3px 6px),#391d18f2
+}
+.desk::before,.desk::after {content:'';position:absolute;width:min(39vw,52dvh);aspect-ratio:1;background:url('/assets/roses/arrangement.webp') center/contain no-repeat;left:-7vw;bottom:-12%;filter:drop-shadow(0 14px 11px #140509aa)}
+.desk::after {left:auto;bottom:auto;top:-11%;right:-8%;rotate:170deg}
+.desk i {
+ position:absolute;top:23%;left:10%;width:clamp(24px,5vw,76px);aspect-ratio:.65;
+ border-radius:50% / 15%;background:linear-gradient(90deg,#ae5a33,#fee094 30%,#ffc96e 55%,#ab562c);
+ box-shadow:0 15px 18px #120402a8,0 -26px 90px 25px #ff851c60
+}
+.desk i:nth-child(2){top:65%;left:auto;right:11%}
+.desk i:nth-child(3){top:74%;left:auto;right:6%;scale:.68}
+.desk i::before,.desk i::after {content:'';position:absolute;inset:0 0 70%;border-radius:50%;background:radial-gradient(#824527,#ffefa1 25%,#fffac7 60%,#efaf58)}
+.desk i::after {inset:auto 35% 85%;height:42%;border-radius:80% 15% 60% 50%;transform-origin:bottom;background:radial-gradient(ellipse at 50% 80%,white,#fff897 55%,#ff9624);box-shadow:0 0 11px 4px #ffcf50,0 0 55px 21px #ffa82590}
+.moving .desk i::after {animation:flame .64s ease-in-out alternate infinite}
+@keyframes flame {from{transform:rotate(-13deg) scaleY(.83)}to{transform:rotate(6deg) scaleY(1.04)}}
+main.story[data-scene=envelope] #message h1 {max-width:22ch;margin:0 auto 2dvh;color:#ffebc9;font:400 min(8.3vw,6.1dvh)/1.23 Vibes,cursive}
+main.story[data-scene=envelope] #message #hint {font:17px Lora,serif;color:#ffcfac}
+main.story[data-scene=letter] #message h1 {font:400 clamp(29px,4.8vmin,44px)/1.2 Vibes,cursive;color:#852e4a}
+main.story[data-scene=letter] #message section {height:min(69dvh,37rem);padding:clamp(24px,4vmin,42px)}
+main.story[data-scene=letter] #message #hint {font:clamp(16px,2.2vmin,19px)/1.54 Lora,serif;white-space:pre-line}
+main.story[data-scene=letter] .signature {animation:none;padding-top:.3em}
+.signature::after {content:' ♡';color:#bd6a28;text-shadow:0 0 8px #ffad35}
+main.story.moving[data-scene=letter] #message section {animation:paper-open .85s ease-out}
+@keyframes paper-open {from{clip-path:inset(35% 0);transform:perspective(850px) rotateX(-42deg)}to{clip-path:inset(0);transform:none}}
+main.story:is([data-scene=lanterns],[data-scene=heart]) .wish-sky {display:block;background:linear-gradient(#2c122457,transparent 63%,#7f321d38)}
+main.story[data-scene=lanterns] #message {top:22dvh}
+main.story[data-scene=lanterns] #message h1 {font-size:min(7.6vw,5.5dvh);margin:0 auto .4em;color:#ffe6be}
+main.story[data-scene=lanterns] #message #hint {font-size:clamp(16px,2.5dvh,23px);max-width:38ch}
+main.story[data-scene=lanterns] #actions {position:absolute;top:61dvh;left:0;right:0}
+.lanterns {position:absolute;top:53%;left:50%;translate:-50% -50%;display:flex;justify-content:space-around;width:min(98vw,800px)}
+.story button.lantern {--silk:#ffad38;--shade:#a74311;position:relative;flex:1;padding:0;background:none;border:none;box-shadow:none;font:clamp(14px,2.4vmin,21px) Lora,serif;text-shadow:0 2px 5px #000}
+.lantern:nth-child(2) {--silk:#ff84b8!important;--shade:#a1234c!important;translate:0 5dvh}
+.lantern:nth-child(3) {--silk:#ffefcc!important;--shade:#b07848!important}
+.lantern i,.lights i {display:block;position:relative;margin:0 auto 18px;width:min(18vw,13dvh,106px);aspect-ratio:.76;border-radius:35% 35% 28% 28% / 19% 19% 40% 40%;
+ background:repeating-linear-gradient(#7b280e30 0 1px,transparent 1px 9%),radial-gradient(ellipse at 50% 76%,#fffbd1 4%,var(--silk,#ffc368) 44%,var(--shade,#c7521e) 94%);
+ box-shadow:0 0 32px color-mix(in srgb,var(--silk,#ffbf56) 48%,transparent),inset 0 -3px #fff7bf}
+.lantern i::before,.lantern i::after {content:'';position:absolute;inset:89% 19% -3%;background:radial-gradient(#fffed7,#ffcd51,#713013);border-radius:50%;box-shadow:0 0 14px #ffe375}
+.lantern i::after {inset:66% 41% 9%;background:#fffedf;border-radius:100% 0 80% 50%;rotate:-28deg}
+.lantern::after {content:'';position:absolute;top:calc(100% + 3dvh);height:16dvh;width:38%;left:31%;background:repeating-linear-gradient(transparent 0 3px,var(--silk) 4px 5px);opacity:.45;mask-image:radial-gradient(ellipse,black,transparent 69%)}
+.moving .lantern:not(:disabled) i {animation:bob 2.7s infinite alternate ease-in-out}
+.lantern:hover i {filter:brightness(1.2)}
+.story button.lantern:disabled {visibility:hidden}
+.story.moving button.lantern:disabled {visibility:visible;pointer-events:none;animation:release 2.9s both}
+@keyframes bob {to{translate:0 -9px;rotate:3deg}}
+@keyframes release {15%{filter:brightness(1.6)}to{transform:translateY(-60dvh) scale(.19);opacity:0}}
+.lights {position:absolute;top:4%;left:50%;translate:-50%;width:min(98vw,80dvh);height:56dvh}
+.lights i {position:absolute;width:clamp(4px,1.2vmin,11px);box-shadow:0 0 9px #ffad3388;opacity:.55;transition:left 2.3s,top 2.3s}
+.moving[data-scene=lanterns] .lights i {animation:bob 3s infinite alternate}
+[data-scene=heart] .lights i {left:var(--x)!important;top:var(--y)!important;opacity:1;box-shadow:0 0 13px #ffb536}
+main.story[data-scene=heart] #message {top:69dvh}
+main.story[data-scene=heart] #message h1 {font-size:min(8vw,6dvh);color:#ffdf99}
+main.story[data-scene=heart] #hint {max-width:32ch;text-shadow:0 2px 7px black,0 0 14px black}
+.dissolving .lights {opacity:0;transition:opacity .95s}
+main.story.counting::before {content:'';position:fixed;inset:48% auto auto 50%;translate:-50% -50%;width:32vmin;height:32vmin;border-radius:50%;border:2px solid #ffe2ae;box-shadow:0 0 28px #ffc772;animation:ring 1s infinite ease-out;pointer-events:none;display:block}
+@keyframes ring {from{scale:.65;opacity:.9}to{scale:2.3;opacity:0}}
+main.story.counting::after {font-size:29vmin}
+main.story.keepsake {background:radial-gradient(ellipse at 50% 46%,#090f22a6,#020411f0),url('/assets/environment/nebula.webp') center/cover}
+main.story.keepsake .atmosphere,main.story.keepsake .garden {display:none}
+main.story.keepsake[data-scene=forever] #message h1 {font-size:min(6.5vw,4.4dvh);max-width:29ch;margin-inline:auto}
+main.story.keepsake #message #hint {font-size:clamp(15px,2dvh,21px)}
+main.story.keepsake #message .dedication {font-size:clamp(23px,3.7dvh,39px)}
+main.story.keepsake #message #actions #next {background:#0c1129b5;color:#ffe5ba;border:1px solid #ffdc9255;min-width:0;box-shadow:none;font-size:16px}
+main.story.keepsake.moving[data-scene=forever] #actions {animation:replay-in .85s 2.6s both}
+@keyframes replay-in {from{opacity:0;visibility:hidden;translate:0 10px}to{opacity:1;visibility:visible}}
+@media(max-width:660px) {
+ .desk i {top:10%;left:5%}
+ .desk i:nth-child(2) {top:84%;right:5%}
+ .desk i:nth-child(3) {display:none}
+ main.story[data-scene=letter] #message #hint {line-height:1.43}
+}
+@media(max-height:580px) and (orientation:landscape) {
+ main.story[data-scene=lanterns] #message {top:24dvh;left:3%;width:45%}
+ .lanterns {width:49%;left:74%}
+ main.story[data-scene=lanterns] #actions {top:48dvh}
+ main.story.keepsake[data-scene=forever] #message h1 {font-size:5dvh}
+ main.story.keepsake #message #hint {font-size:14px}
+ main.story.keepsake #message #actions #next {padding-block:6px}
+}
+main.story.counting::before {background:none;mask-image:none;mix-blend-mode:normal;z-index:0;translate:-50% -50%}
+main.story.moving.dissolving .desk {opacity:0;transition:opacity 1s}
+main.story.moving.dissolving[data-scene=letter] .wish-sky {display:block;animation:dust-up 1s ease-out both}
+@keyframes dust-up {from{opacity:0;transform:translateY(36%) scale(.6)}to{opacity:1;transform:translateY(-14%)}}
+main.story.moving .lantern:disabled::after {animation:reflection-away .8s forwards}
+@keyframes reflection-away {to{opacity:0}}
+main.story.moving .lantern:disabled i::before {box-shadow:0 18px 5px #ffe588,8px 38px 3px #ffd479aa,-6px 62px 6px #ffd47988,3px 92px 4px #ffaf6999}
+@media(max-width:660px) {
+ .desk::before {bottom:-3%;left:-7%}
+ .desk::after {top:-4%;right:-6%}
+}
+main.story.moving[data-scene=forever] .dedication {animation:ink 2s .8s both}
