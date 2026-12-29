@@ -35,6 +35,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   function lock(value: boolean) {
     busy = value;
     message.inert = value;
+    for (const layer of root.querySelectorAll<HTMLElement>('.album,.wish-sky')) layer.inert = value;
   }
 
   function readPage(forward = true) {
@@ -130,6 +131,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     page += direction;
     readPage(direction > 0);
     if (!manual) await glide(panel, turnFrames(direction, true), 440, scope.signal);
+    if (scope.signal.aborted) return;
     lock(false);
     ink?.start();
     panel.focus({ preventScroll: true });
@@ -152,7 +154,8 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     if (opening || busy || current.id !== 'envelope') return;
     opening = true;
     seal.classList.add('opening');
-    await Promise.allSettled(seal.getAnimations({ subtree: true }).map(a => a.finished));
+    await Promise.allSettled(seal.getAnimations({ subtree: true })
+      .filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished));
     if (document.hidden && !scope.signal.aborted) {
       await new Promise<void>(resolve => document.addEventListener('visibilitychange', () => resolve(), {once:true,signal:scope.signal}));
     }

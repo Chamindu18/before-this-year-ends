@@ -101,3 +101,17 @@ test('continuation uses the scene clock, freezes on hold and clears at replay', 
   assert.equal(story.progress(),null);
   story.dispose();
 });
+
+test('immediate manual globe tap after replay works exactly once', () => {
+  const seen = [];
+  let now = 0;
+  const story = createStory([scenes[0], scenes.at(-1)], s => seen.push(s.id), () => now);
+  story.configure(false,true);
+  story.advance();
+  now += 500;
+  story.advance();
+  story.advance();
+  story.advance();
+  assert.deepEqual(seen,['welcome','forever','welcome','forever']);
+  story.dispose();
+});

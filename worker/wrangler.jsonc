@@ -1,0 +1,9 @@
+{
+  "name": "before-this-year-ends",
+  "main": "index.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "../dist", "binding": "ASSETS", "run_worker_first": true },
+  "ratelimits": [
+    { "name": "ATTEMPTS", "namespace_id": "81021", "simple": { "limit": 6, "period": 60 } }
+  ]
+}

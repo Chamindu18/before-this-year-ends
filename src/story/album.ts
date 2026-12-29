@@ -41,11 +41,25 @@ export function album(root:HTMLElement, signal:AbortSignal, sync:()=>void) {
     button.setAttribute('aria-label','Open '+name);
     const img = new Image();
     img.alt = name;
-    img.src = import.meta.env.BASE_URL+'images/memories/'+n+'.webp';
-    img.onerror = () => {
-      button.hidden = true;
-      if (root.dataset.album !== 'stars' && stage.contains(button)) delete root.dataset.album;
+    img.decoding = 'async';
+    button.disabled = true;
+    button.setAttribute('aria-busy','true');
+    img.onload = () => {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
     };
+    img.onerror = () => {
+      if (!stage.contains(button)) return;
+      button.remove();
+      if (!stage.querySelector('.print')) {
+        stage.replaceChildren();
+        delete root.dataset.album;
+        if (root.dataset.scene === 'universe') {
+          root.querySelector('#hint')!.textContent = 'I keep every one of these moments close. 🤍';
+        }
+      }
+    };
+    img.src = import.meta.env.BASE_URL+'images/memories/'+n+'.webp';
     button.append(img);
     button.onclick = () => {
       if (dialog.open) return;

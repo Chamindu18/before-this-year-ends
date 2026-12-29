@@ -13,13 +13,14 @@ import './styles/global.css';
 import { mountStory } from './story/mountStory';
 
 import './styles/finale.css';
+import './styles/phone.css';
 
 const params = new URLSearchParams(location.search);
 const lab = import.meta.env.DEV && params.has('lab');
 const reduced = params.get('motion') === 'off';
 const stageRoot = document.querySelector('main')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
-const canvas = document.querySelector('canvas')!;
+const canvas = document.querySelector<HTMLCanvasElement>('main > canvas')!;
 const status = document.querySelector('[role=status]')!;
 const button = document.querySelector<HTMLButtonElement>('#toggle')!;
 const pick = document.querySelector<HTMLButtonElement>('#pick')!;
@@ -325,10 +326,17 @@ if (!lab) {
     placePhoto();
     if (stageRoot.classList.contains('keepsake')) stageRoot.dispatchEvent(new Event('photo-ready'));
   };
+  photo.decoding = 'async';
+  photo.fetchPriority = 'low';
+  // Keep the finale in star form even if the dedicated portrait is unavailable.
+  photo.onerror = () => {
+    photo.onerror = null;
+    photo.src = import.meta.env.BASE_URL + 'images/memories/5.webp';
+  };
   photo.src = import.meta.env.BASE_URL + 'images/memories/us.webp';
   import.meta.hot?.dispose(() => {
     stageRoot.removeEventListener('chapter', placePhoto);
-    photo.onload = null;
+    photo.onload = photo.onerror = null;
   });
 }
 
