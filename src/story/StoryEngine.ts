@@ -44,7 +44,8 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
     index = next;
     const scene = scenes[index]!;
     remaining = scene.mode === 'auto' ? scene.ms : 0;
-    blockedUntil = now() + 450;
+    // Replay switches to a distinct globe control that may be tapped immediately.
+    blockedUntil = next === 0 ? 0 : now() + 450;
     render(scene);
     schedule();
   }

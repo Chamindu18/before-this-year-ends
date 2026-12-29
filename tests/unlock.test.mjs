@@ -55,3 +55,13 @@ test('local preview always shows the gate with a valid session and leaves produc
   const prod=(await unlock()).headers.get('set-cookie').split(';')[0]
   assert.equal(await (await get('/?preview=lock',prod)).text(),'private')
 })
+
+test('private responses are not cached and unlock only accepts POST', async()=>{
+  const cookie = (await unlock()).headers.get('set-cookie').split(';')[0]
+  for (const path of ['/','/images/memories/us.webp','/audio/story.mp3']) {
+    const response = await get(path,cookie)
+    assert.equal(response.headers.get('cache-control'),'private, no-store')
+    assert.equal(response.headers.get('cross-origin-resource-policy'),'same-origin')
+  }
+  assert.equal((await get('/unlock',cookie)).status,405)
+})

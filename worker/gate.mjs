@@ -9,7 +9,7 @@ export const gate = nonce => `<!doctype html>
 <meta property="og:description" content="A small surprise awaits under the stars.">
 <meta name="theme-color" content="#071126"><link rel="icon" href="/favicon.svg">
 <style nonce="${nonce}">
-@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}}
+@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;display:grid;place-items:center;color:#fff2db;text-align:center;font:16px/1.55 system-ui;background:
 radial-gradient(ellipse at 50% 19%,#46527a66,transparent 42%),
@@ -42,17 +42,14 @@ button:active{scale:.96}
 output{display:block;color:#ffc0cd;min-height:3em;margin-top:12px}
 #note{position:fixed;inset:0;display:grid;place-content:center;padding:5vw;opacity:0;pointer-events:none;font:italic clamp(30px,5vw,56px) Georgia;text-shadow:0 0 28px #e9ad65}
 @media(max-height:730px){main{padding:12px 0}#lock{width:96px}p,h1{margin:8px auto}small{margin-bottom:10px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #lock{position:relative}
 #lock:before{content:'';position:absolute;inset:-20%;background:radial-gradient(#ffd17f33,transparent 68%);animation:breathe 3s infinite}
 @keyframes breathe{0%,100%{opacity:.5;scale:.91}42%{opacity:1;scale:1.08}}
 @keyframes glimmer{from{background-position:100%}to{background-position:0%}}
 .wheel .picked{background:linear-gradient(100deg,#ffda95 35%,white 50%,#ffda95 65%) 0/300% 100%;background-clip:text;color:transparent;animation:glimmer .65s ease-out}
-#portal{position:fixed;inset:0;pointer-events:none;opacity:0;background:#071125 center 40%/max(200vw,215vh) auto no-repeat;z-index:1}
+#portal{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(ellipse at 50% 48%,#ffe3a6 0%,#cc8756 13%,#70434a 31%,#232039 57%,#081224 85%)}
 #note{z-index:3}
 #light{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:2;background:radial-gradient(closest-side,#fffbe5,#ffc46088 22%,transparent 80%)}
-#cinema{display:none}
-@media(prefers-reduced-motion:reduce){#cinema:not([hidden]){display:inline-block;cursor:pointer;font-size:14px;color:#ffe4af;padding:6px}}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <main><div id="lock">
@@ -79,7 +76,7 @@ output{display:block;color:#ffc0cd;min-height:3em;margin-top:12px}
 <div id="date">${['Day','Month','Year'].map(label=>'<div class="wheel" role="spinbutton" tabindex="0" aria-label="'+label+'"></div>').join('')}</div>
 <small>Swipe, scroll or tap to choose a date</small>
 <button>Unlock our world ♡</button>
-</form><label id="cinema"><input type="checkbox" id="full"> Play cinematic effects</label><output aria-live="polite"></output>
+</form><output aria-live="polite"></output>
 </section></main>
 <div id="portal"></div><div id="light"></div><div id="note" role="status"></div><canvas id="fx" aria-hidden="true"></canvas>
 <script nonce="${nonce}">${client}</script></body></html>`

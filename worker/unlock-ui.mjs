@@ -1,6 +1,6 @@
 export const client = String.raw`
 const $ = selector => document.querySelector(selector)
-let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+const motion = new URLSearchParams(location.search).get('motion') !== 'off'
 const form = $('form'), msg = $('output'), btn = $('button'), lock = $('#lock')
 let invite='', busy=false
 function readLink(){
@@ -9,7 +9,7 @@ function readLink(){
     if(token!==null)sessionStorage.setItem('pendingInvite',token)
     invite=token??sessionStorage.getItem('pendingInvite')??''
   }catch{invite=token??''}
-  if(token!==null)history.replaceState(null,'','/')
+  if(token!==null)history.replaceState(null,'',motion?'/':'/?motion=off')
   const missing=!/^[a-zA-Z0-9_-]{43}$/.test(invite)
   form.hidden=missing
   btn.disabled=missing||busy
@@ -73,7 +73,7 @@ function burst([x,y],count,pink=false){
       pink,start:performance.now(),life:650+rand()*800})
   }
 }
-let unlockTime=0, frameId
+let unlockTime=0, journey=0
 function sky(){
   const back=$('#sky').getContext('2d'), front=$('#fx').getContext('2d')
   function resize(){
@@ -97,8 +97,8 @@ function sky(){
   }
   let last=-100
   function frame(t){
-    if(motion)frameId=requestAnimationFrame(frame)
-    if(t-last<30)return
+    if(motion)requestAnimationFrame(frame)
+    if(!journey && t-last<30)return
     last=t
     const w=innerWidth,h=innerHeight
     back.clearRect(0,0,w,h)
@@ -135,6 +135,22 @@ function sky(){
       const x=w*(.86-.35*phase), y=h*(.03+.27*phase)
       for(let i=0;i<36;i++)dot(back,x+i*2,y-i*1.4,1.6-i*.035,(1-i/36)*Math.sin(phase*Math.PI))
     }
+    // Project stable star positions through a moving camera. Keep the count bounded.
+    if(journey){
+      const u=Math.max(0,Math.min(1,(t-journey)/1580))
+      for(const [x,y,z] of stars){
+        const depth=1.12+z*.86-u*u*1.55
+        if(depth<.09)continue
+        const k=1/depth, alpha=Math.min(1,u*5,depth*4)
+        const dx=(x-.5)*w*.83*k, dy=(y-.5)*h*(.13+.84*u)*k
+        const radius=Math.min(4,(.8+z)*k)
+        for(let j=3;j>=0;j--){
+          const f=1-j*u*u*.014
+          dot(front,w/2+dx*f,h/2+dy*f,radius*(1-j*.18),alpha/(1+j*2))
+        }
+        dot(front,w/2+dx,h/2+dy,radius*3,alpha*.1)
+      }
+    }
     if(unlockTime && elapsed>1350 && elapsed<3100){
       const u=(elapsed-1350)/1750
       for(let i=0;i<64;i++){
@@ -144,14 +160,8 @@ function sky(){
     }
   }
   frame(0)
-  return frame
 }
-const draw=sky()
-$('#full').onchange=e=>{
-  motion=e.target.checked
-  cancelAnimationFrame(frameId)
-  draw(performance.now()+40)
-}
+sky()
 addEventListener('pointerdown',e=>burst([e.clientX,e.clientY],12))
 
 let audio
@@ -180,7 +190,6 @@ async function reveal(){
   const ready=Promise.race([image.decode().then(()=>true,()=>false),wait(7500).then(()=>false)])
   note.textContent='Of course you remembered, Babii. 🥹❤️'
   const full=motion
-  $('#cinema').hidden=true
   if(full){
     unlockTime=performance.now()
     burst(center(btn),42)
@@ -196,26 +205,15 @@ async function reveal(){
   }else $('main').hidden=true
   play(note,{opacity:[0,1]},full?1850:0,360)
   await wait(full?3180:1450)
-  const decoded=await ready
-  play(note,{opacity:[1,0]},0,420)
-  if(decoded){
-    portal.style.backgroundImage='url("/opening/globe.webp")'
-    play(portal,{opacity:[0,1]},0,full?900:450)
-    if(full){
-      // Expand the round keyhole and its tapered stem together.
-      play(portal,{clipPath:[.008,.09,1.6].map(k=>{
-        const points=[]
-        for(let i=0;i<=40;i++){
-          const angle=(.13+i*1.74/40)*Math.PI
-          points.push((50+Math.sin(angle)*k*50*innerHeight/innerWidth)+'% '+(43+Math.cos(angle)*k*50)+'%')
-        }
-        return 'polygon('+points.join(',')+','+(50-38*k*innerHeight/innerWidth)+'% '+(43+123*k)+'%,'+(50+38*k*innerHeight/innerWidth)+'% '+(43+123*k)+'%)'
-      })},0,970)
-    }
-    await wait(full?1000:480)
-    try{sessionStorage.setItem('globeArrival',JSON.stringify({full,time:Date.now()}))}catch{}
-  }
-  location.replace('/')
+  await ready
+  if(full)journey=performance.now()
+  play(note,full?{opacity:[1,0],transform:['scale(1)','scale(1.045)']}:{opacity:[1,0]},0,520)
+  // Both documents use the same opaque gradient at the navigation boundary.
+  const bloom=play(portal,{opacity:[0,1]},full?520:0,full?1060:420)
+  if(bloom?.finished)await bloom.finished.catch(()=>{})
+  else await wait(full?1580:420)
+  try{sessionStorage.setItem('globeArrival',JSON.stringify({full,time:Date.now()}))}catch{}
+  location.replace(motion?'/':'/?motion=off')
 }
 form.onsubmit=async e=>{
   e.preventDefault()
@@ -236,8 +234,8 @@ form.onsubmit=async e=>{
   busy=btn.disabled=form.inert=true
   msg.textContent='✦'
   try{
-    const r=await fetch('/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite,date})})
-    if(r.status===204){msg.textContent='';reveal().catch(()=>location.replace('/'));return}
+    const r=await fetch('/unlock',{signal:AbortSignal.timeout?.(15000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invite,date})})
+    if(r.status===204){msg.textContent='';reveal().catch(()=>location.replace(motion?'/':'/?motion=off'));return}
     msg.textContent=r.status===429?'Give it a minute, then try again.':r.status===401?'Hmm… think a little harder, Kuchu Puchu. 🥺💕':'Please try again shortly.'
     if(motion){
       lock.animate({transform:[0,-7,6,-3,0].map(x=>'rotate('+x+'deg)')},500)

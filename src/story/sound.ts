@@ -19,9 +19,12 @@ export function createSound(signal: AbortSignal) {
     node.gain.setTargetAtTime(value, t, .2);
   }
 
+  let attempt = 0;
+  let retry = false;
   function sync() {
+    const request = ++attempt;
     const quiet = muted || document.hidden || !active;
-    button.textContent = muted ? 'Sound off' : 'Sound on';
+    button.textContent = retry && !muted ? 'Resume music' : muted ? 'Sound off' : 'Sound on';
     button.setAttribute('aria-pressed', String(!muted));
     if (ctx) {
       gain(master, quiet ? 0 : .45);
@@ -31,7 +34,17 @@ export function createSound(signal: AbortSignal) {
     if (music) {
       music.volume = level;
       if (quiet) music.pause();
-      else void music.play().catch(() => {});
+      else if (music.paused && scene !== 'forever' && !music.error) {
+        void music.play().then(() => {
+          if (signal.aborted || request !== attempt) return;
+          retry = false;
+          button.textContent = 'Sound on';
+        }).catch(error => {
+          if (signal.aborted || request !== attempt || error.name !== 'NotAllowedError') return;
+          retry = true;
+          button.textContent = 'Resume music';
+        });
+      }
     }
   }
 
@@ -120,15 +133,20 @@ export function createSound(signal: AbortSignal) {
     if (!active || !music || muted || document.hidden) return;
     const goal = scene === 'letter' ? .11 : scene === 'forever' ? 0 : scene === 'midnight' ? .16 : .28;
     level += (goal - level) * (goal === 0 ? .055 : .09);
-    if (!goal && level < .002) { level = 0; music.pause(); }
+    if (!goal && level < .002 && !music.paused) { level = 0; music.pause(); }
     if (music && active) music.volume = level;
   }
   const timer = window.setInterval(fade, 100);
-  button.addEventListener('click', () => { muted = !muted; sync(); }, { signal });
+  button.addEventListener('click', () => { if (!retry) muted = !muted; retry = false; sync(); }, { signal });
   document.addEventListener('visibilitychange', sync, { signal });
   signal.addEventListener('abort', () => {
     clearInterval(timer);
-    music?.pause();
+    if (music) {
+      music.onerror = null;
+      music.pause();
+      music.removeAttribute('src');
+      music.load();
+    }
     void ctx?.close();
     button.remove();
   });

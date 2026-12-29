@@ -7,6 +7,8 @@ const headers = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'X-Frame-Options': 'DENY'
 }
 
@@ -50,6 +52,7 @@ async function handle(req, env) {
     const value = expiry+'.'+await signature(env,origin,expiry)
     return reply(204,null,{'Set-Cookie':name+'='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+lifetime+(local?'':'; Secure')})
   }
+  if (pathname === '/unlock') return reply(405)
   if (!head && req.method !== 'GET') return reply(405)
   if (pathname === '/favicon.svg') return reply(200,icon,{'Content-Type':'image/svg+xml'})
   const preview = local && pathname === '/' && new URL(req.url).searchParams.get('preview') === 'lock'

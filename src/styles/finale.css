@@ -25,3 +25,27 @@ main.story.keepsake #message #actions #next {margin:0;min-height:48px;padding-bl
 main.story.keepsake.moving canvas {scale:1;transition:none}
 main.story.keepsake .atmosphere {animation:none;opacity:.22;transition:opacity 1.4s}
 main.story.keepsake #message {text-shadow:0 2px 8px #020718}
+
+/* Reserve space for the sound control while keeping the paper scrollable. */
+main.story[data-scene=letter] #message {
+  inset:max(12px,env(safe-area-inset-top)) 0 calc(60px + env(safe-area-inset-bottom));
+}
+main.story[data-scene=letter] #message section {
+  overscroll-behavior:contain;
+  touch-action:pan-y pinch-zoom;
+  overflow-wrap:anywhere;
+}
+main.story[data-scene=letter] #actions {flex:none}
+main.story .album .print[aria-busy] img {visibility:hidden}
+main.story .album .print[aria-busy]::after {
+  content:'✦';position:absolute;inset:0;display:grid;place-items:center;color:#b57841;
+}
+main.story .kept {overscroll-behavior:contain}
+main.story button:focus-visible {outline:2px solid #ffdd96;outline-offset:4px}
+@media (max-height:520px), (max-width:380px) {
+  main.story[data-scene=letter] #message section {padding:18px 20px}
+  main.story[data-scene=letter] #message #actions {margin-top:10px}
+  main.story[data-scene=letter] #message #actions button {
+    min-height:46px;min-width:0;padding:8px 12px;font-size:16px;
+  }
+}

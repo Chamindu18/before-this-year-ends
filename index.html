@@ -6,10 +6,10 @@
     <meta name="theme-color" content="#050d1c" />
     <title>Before This Year Ends</title>
     <style>
-      html.arriving::before{content:"";position:fixed;inset:0;z-index:2147483647;background:#071125 url('/opening/globe.webp') center 40%/max(200vw,215vh) auto no-repeat;pointer-events:none}
+      html.arriving::before{content:"";position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 50% 48%,#ffe3a6 0%,#cc8756 13%,#70434a 31%,#232039 57%,#081224 85%);pointer-events:none}
       html.arriving .invitation{visibility:hidden}
       html.arriving{background:#071125}
-      html.landing::before{animation:veil-out .65s ease forwards}
+      html.landing::before{animation:veil-out 1.05s ease forwards}
       html.landing .invitation{visibility:visible}
       @keyframes veil-out{to{opacity:0}}
     </style>
@@ -31,29 +31,25 @@
           await art.decode()
           const button = document.querySelector('#enter-world')
           if (!button || !root.classList.contains('arriving')) return clear()
-          const box = button.getBoundingClientRect()
-          const scale = Math.max(innerWidth*2,innerHeight*2.15)/box.width
-          const x = innerWidth/2-box.left-box.width/2
-          const y = innerHeight*.4-box.top-box.height*.4
           const easing = 'cubic-bezier(.19,.68,.22,1)'
-          if (arrival.full && box.width) {
+          if (arrival.full && button.animate) {
             button.animate({
               transformOrigin:['50% 40%','50% 40%'],
-              transform:['translate('+x+'px,'+y+'px) scale('+scale+')','none']
-            },{duration:1590,easing})
+              transform:['scale(1.045)','scale(1)']
+            },{duration:1460,easing})
             for(const node of document.querySelectorAll('.globe-copy,.invitation-prompt')){
               node.animate({opacity:[0,1],transform:['translateY(14px)','none']},
-                {duration:720,delay:990,fill:'backwards',easing})
+                {duration:720,delay:760,fill:'backwards',easing})
             }
           }
           root.classList.add('landing')
           clearTimeout(fallback)
-          setTimeout(clear,700)
+          setTimeout(clear,1100)
         }
         addEventListener('DOMContentLoaded',()=>land().catch(clear),{once:true})
       })()
     </script>
-    <style>@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}}</style>
+    <style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.85s}</style>
     <link rel="icon" href="/favicon.svg" />
     <meta name="robots" content="noindex,nofollow" />
     <script>if (location.hash.startsWith("#invite=")) history.replaceState(null, "", "/")</script>

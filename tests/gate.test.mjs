@@ -6,7 +6,7 @@ import {gate} from '../worker/gate.mjs'
 function preview(motion=false){
   const store=new Map(), events={}, timers=[], sent=[]
   const token='x'.repeat(43)
-  const location={hash:'',replace(url){this.url=url}}
+  const location={search:motion?'':'?motion=off',hash:'',replace(url){this.url=url}}
   const element=()=>({
     children:[],style:{},classList:{add(){},remove(){}},
     append(item){this.children.push(item)},setAttribute(k,v){this[k]=v},
@@ -15,12 +15,13 @@ function preview(motion=false){
   })
   const wheels=[element(),element(),element()]
   const nodes={form:element(),output:element(),button:element()}
+  let frames=0
   const run=()=>vm.runInNewContext(gate('test').split('<script nonce="test">')[1].split('</script>')[0],{
-    Image:class {decode(){return Promise.resolve()}},window:{},URLSearchParams,location,history:{replaceState(){location.hash=''}},
+    Image:class {decode(){return Promise.resolve()}},window:{},AbortSignal,URLSearchParams,location,history:{replaceState(){location.hash=''}},
     sessionStorage:{setItem:store.set.bind(store),getItem:store.get.bind(store),removeItem:store.delete.bind(store)},
     document:{querySelector:key=>nodes[key]??=element(),querySelectorAll:()=>wheels,createElement:element},
-    addEventListener:(name,fn)=>(events[name]??=[]).push(fn),matchMedia:()=>({matches:!motion}),
-    innerWidth:360,innerHeight:800,devicePixelRatio:2,performance,requestAnimationFrame(){},
+    addEventListener:(name,fn)=>(events[name]??=[]).push(fn),matchMedia:()=>({matches:true}),
+    innerWidth:360,innerHeight:800,devicePixelRatio:2,performance,requestAnimationFrame(){frames++},
     setTimeout(fn,ms){timers.push({fn,ms})},
     fetch:async(_,options)=>{
       const data=JSON.parse(options.body)
@@ -29,6 +30,7 @@ function preview(motion=false){
     }
   })
   run()
+  assert.equal(frames,motion?1:0)
   assert.equal(nodes.form.hidden,true)
   location.hash='#invite='+token
   events.hashchange.forEach(fn=>fn())
@@ -65,7 +67,7 @@ test('animated success waits for the artwork and redirects once even on repeated
   assert.equal(location.url,undefined)
   timers.find(t=>t.ms===3180).fn()
   await new Promise(resolve=>setImmediate(resolve))
-  timers.find(t=>t.ms===1000).fn()
+  timers.find(t=>t.ms===1580).fn()
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(location.url,'/')
 })
@@ -84,7 +86,7 @@ for (const full of [true,false]) {
     vm.runInNewContext(script,{
       sessionStorage:{getItem:()=>payload,removeItem:()=>{payload=null}},
       document:{
-        documentElement:{classList:{
+        documentElement:{dataset:{},classList:{
           add:name=>classes.add(name),contains:name=>classes.has(name),
           remove:(...names)=>names.forEach(n=>classes.delete(n))
         }},
@@ -101,3 +103,18 @@ for (const full of [true,false]) {
     assert.equal(animations.length,Number(full))
   })
 }
+
+test('the gate animates on load without a motion checkbox',()=>{
+  assert.doesNotMatch(gate('test'), /Play cinematic effects|type="checkbox"/)
+  preview(true)
+})
+
+test('gate and landing share a full-screen bloom without an enlarged photo',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+  const outgoing=gate('test').match(/#portal\{[^}]*background:([^}]+)/)?.[1]
+  assert.ok(outgoing?.startsWith('radial-gradient('))
+  assert.ok(html.includes('background:'+outgoing))
+  assert.doesNotMatch(gate('test')+html,/200vw|215vh|polygon\(/)
+  assert.match(html,/scale\(1\.045\)/)
+})

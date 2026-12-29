@@ -45,7 +45,7 @@ export function direction(root: HTMLElement, manual: boolean, signal: AbortSigna
   root.addEventListener('click', event => {
     const target = (event.target as Element).closest('button');
     if (!target) return;
-    if (root.dataset.scene === 'welcome') sound.start();
+    if (target.id === 'enter-world' && root.dataset.scene === 'welcome') sound.start();
     const box = target.getBoundingClientRect();
     burst(event.detail ? event.clientX : box.x+box.width/2,
       event.detail ? event.clientY : box.y+box.height/2, 'wave');

@@ -325,10 +325,17 @@ if (!lab) {
     placePhoto();
     if (stageRoot.classList.contains('keepsake')) stageRoot.dispatchEvent(new Event('photo-ready'));
   };
+  photo.decoding = 'async';
+  photo.fetchPriority = 'low';
+  // Keep the finale in star form even if the dedicated portrait is unavailable.
+  photo.onerror = () => {
+    photo.onerror = null;
+    photo.src = import.meta.env.BASE_URL + 'images/memories/5.webp';
+  };
   photo.src = import.meta.env.BASE_URL + 'images/memories/us.webp';
   import.meta.hot?.dispose(() => {
     stageRoot.removeEventListener('chapter', placePhoto);
-    photo.onload = null;
+    photo.onload = photo.onerror = null;
   });
 }
 
