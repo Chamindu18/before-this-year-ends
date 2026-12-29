@@ -1,0 +1,99 @@
+.garden,.memory { position:fixed; pointer-events:none; inset:0; overflow:hidden }
+.garden::before,.garden::after,#seal::after,.story[data-scene=letter] #message::before {
+  content:''; position:absolute; width:clamp(96px,20vmin,240px); aspect-ratio:1;
+  background:url('/assets/roses/blush.webp') center/contain no-repeat;
+  filter:drop-shadow(0 9px 12px #17031766);
+}
+.garden::before,.garden::after {bottom:-5vmin;left:-4vmin;opacity:0;transition:opacity 1s}
+.garden::after {left:auto;right:-4vmin;transform:scaleX(-1)}
+.garden.fall::before,.garden.fall::after,[data-scene=welcome] .garden::before,
+[data-scene=welcome] .garden::after {opacity:1}
+.memory {top:13dvh;height:17dvh;text-align:center;overflow:visible}
+.memory svg {height:100%;max-width:50vw;overflow:visible;filter:drop-shadow(0 0 6px #ffb278)}
+.memory path {fill:none;stroke:#ffd794;stroke-width:1.1}
+.memory path:nth-of-type(2) {stroke:#ff9ab3}
+.memory .a,.memory .b {fill:#fff2cf}
+.memory .b {fill:#ff92b4}
+.moving .memory path {animation:trace 2.5s ease both}
+.moving .memory .a,.moving .memory .b {animation:join 1.28s both}
+.memory .b {--from:72px}
+.moving .memory text {animation:twinkle 1.8s infinite alternate}
+@keyframes join {from {transform:translateX(var(--from,-72px))}}
+@keyframes trace {from {stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes twinkle {from {opacity:.6;filter:drop-shadow(0 0 2px gold)}to{filter:drop-shadow(0 0 12px gold)}}
+.memory i {position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
+  background:#ffc3dc;box-shadow:0 0 9px #ff87ac;animation:scatter 1.8s both}
+.story:not([data-scene=kiss]) .memory i {top:68dvh;background:#ffe5a9;box-shadow:0 0 7px gold;animation-duration:4s}
+@keyframes scatter {0%{opacity:0}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.story[data-scene=wish] #message #actions #next {
+  background:radial-gradient(#ffd69036,transparent 67%);font:72px/1 Georgia;
+  color:#ffe6a9;border:none;box-shadow:none;text-shadow:0 0 20px #ffb64b;
+  min-width:108px;padding:12px;
+}
+.story[data-scene=wish] #actions #next::after,.story[data-scene=wish] #actions #next::before{display:none}
+.moving[data-scene=wish] #next {animation:twinkle 1.6s infinite alternate}
+.story #seal::after {width:32%;bottom:-9%;left:-7%;z-index:2;pointer-events:none}
+.story #seal {box-shadow:0 28px 48px #010414b0,0 5px 8px #13041799,inset 0 0 12px #713121}
+.story #seal .wax {box-shadow:inset 3px 3px 4px #ff9793,inset -4px -5px 8px #44021d,0 6px 10px #51132288}
+.wax::before {content:'';position:absolute;inset:17%;border:1px dashed #ffd19299;border-radius:50%}
+.story[data-scene=letter] #message::before {width:min(17vw,100px);top:-2dvh;left:max(0px,calc(50% - 19.5rem));z-index:2;pointer-events:none}
+.story[data-scene=letter] #message section {
+  background-image:repeating-linear-gradient(8deg,#81561806 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(97deg,#c4873908 0 1px,transparent 1px 3px),
+    linear-gradient(100deg,#e7cb9d66,#fff8 34%,#ffdfd154);
+  box-shadow:0 12px 45px #0009, inset 0 0 25px #bb7c3533, 3px 4px #ebccaa;
+}
+@media(max-height:550px) {
+  .memory {height:13dvh;top:5dvh}
+  .story[data-scene=letter] #message::before {display:none}
+}
+.story[data-scene=letter] #message::before {top:max(-1dvh,calc(50% - min(30dvh,16rem) - 64px));width:min(14vw,78px)}
+.story[data-scene=letter] #audio-toggle {left:50%;transform:translateX(-50%)}
+@media(max-width:420px) and (max-height:720px){
+ .memory {top:12dvh;height:13dvh}
+ .story:not([data-scene=letter]) #message #hint {font-size:17px}
+}
+
+/* Asymmetric foreground bouquets, with a quiet border on reading pages. */
+.garden::after {
+  transform:none; width:clamp(135px,32vmin,380px);bottom:-4vmin;right:-3vmin;
+  background-image:url('/assets/roses/arrangement.webp');
+}
+.garden::before {
+  width:clamp(116px,26vmin,300px);bottom:-4vmin;
+  background:url('/assets/roses/pink.webp') 12% 78%/73% auto no-repeat,
+    url('/assets/roses/bud.webp') 92% 44%/46% auto no-repeat,
+    url('/assets/roses/leaves.webp') bottom left/contain no-repeat;
+}
+.story[data-scene=letter] .garden {opacity:.42}
+.story[data-scene=letter] #message::before {background-image:url('/assets/roses/pink.webp')}
+.story #seal::after {background-image:url('/assets/roses/deep.webp')}
+.story[data-scene=forever] .garden::before,.story[data-scene=forever] .garden::after {scale:1.25}
+.story.moving .garden::before,.story.moving .garden::after {
+  transform-origin:bottom;animation:rose-wind 8s ease-in-out alternate infinite;
+}
+.story.moving .garden::after {animation-delay:-4s}
+@keyframes rose-wind {to {rotate:1.7deg;translate:0 3px}}
+.story:is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) #message {top:54dvh}
+.story:is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) .memory {
+  background:radial-gradient(ellipse closest-side,#eb8c6040,transparent);
+}
+.story:not(.moving):is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) .memory,
+.story:not(.ocean-ready):is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) .memory {
+  background:url('/assets/roses/pink.webp') center/contain no-repeat;
+}
+.story[data-scene=admiration] .memory i {background:#ffdc80;top:50%;animation: pollen 2s both}
+@keyframes pollen {0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@media(max-height:540px) {
+  .story:is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) #message {top:57dvh}
+  .story:is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) .memory {top:13dvh}
+}
+.story:is([data-scene=admiration],[data-scene=eyes],[data-scene=strength]) .memory::after {
+  content:'';position:absolute;left:50%;top:50%;width:min(31vw,16dvh);aspect-ratio:1;
+  background:url('/assets/roses/pink.webp') center/contain no-repeat;
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.story.moving.ocean-ready[data-scene=admiration] .memory::after {animation:reveal-rose 1.35s 2.7s both}
+@keyframes reveal-rose {from{opacity:0}to{opacity:1}}
+.story .memory i {z-index:1}
+.story:not(.moving) .memory::after,.story:not(.ocean-ready) .memory::after {display:none}

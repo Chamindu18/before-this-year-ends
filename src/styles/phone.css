@@ -1,0 +1,82 @@
+/* Portrait phones only. Browser toolbars can change the available height. */
+@media (max-width:600px) and (orientation:portrait) and (pointer:coarse) {
+  :root {color-scheme:only light}
+  main.story {--shell-reach:1.29}
+  main.story #audio-toggle, main.story[data-scene=letter] #audio-toggle {
+    position:fixed;inset:max(9px,env(safe-area-inset-top)) auto auto max(12px,env(safe-area-inset-left));
+    transform:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;
+    background:linear-gradient(130deg,#263449dd,#09111edb);
+    border:1px solid #ffdd9780;box-shadow:0 3px 12px #02091d40;
+    font-size:0;color:#ffe5b1;z-index:7;
+  }
+  main.story #audio-toggle::before {
+    content:'';display:block;margin:auto;width:22px;height:22px;background:currentColor;
+    mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12'/%3E%3C/svg%3E");
+  }
+  main.story #audio-toggle[aria-pressed=false]::before {
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5'/%3E%3C/svg%3E");
+  }
+  main.story #audio-toggle[data-retry]::before {mask:none;clip-path:polygon(25% 12%,90% 50%,25% 88%)}
+  .invitation .globe-stage {width:min(86vw,48svh);translate:0 0}
+  .invitation .globe-copy {bottom:106%;right:auto;width:100%}
+  .invitation .globe-copy h1 {font-size:min(8.8vw,5svh)}
+  .invitation .globe-copy em,main.story #message .rose,main.story #message .dedication {color:#ffc8d1}
+  .invitation .invitation-prompt {top:106%;left:0;right:auto;width:100%}
+  main.story[data-scene=title] #message section {padding-inline:7vw}
+  main.story[data-scene=title] #message h1 {font-size:min(7.8vw,5.7svh);text-wrap:balance}
+  main.story[data-scene=title] #message #hint {font-size:clamp(16px,4.3vw,19px);text-wrap:balance}
+  main.story:not(.keepsake) #message #actions #next {
+    background:linear-gradient(110deg,#ffe7b5,#fff2d2 35%,#f7bd6b);
+    color:#392110;min-height:48px;max-width:88vw;
+  }
+  main.story:not(.keepsake) #message #actions #next:active {color:#fff}
+  main.story[data-album] .album {inset:max(58px,10svh) 7% 44%}
+  main.story[data-album] #message {top:74%;left:0;width:100%}
+  main.story[data-album] #message section {padding-inline:6vw}
+  main.story[data-album] #message h1 {font-size:min(7vw,4.4svh);margin-bottom:1.4svh}
+  main.story[data-album] #message #hint {max-width:34ch;font-size:clamp(15px,2.25svh,18px);text-wrap:balance}
+  main.story[data-album] #message #actions {margin-top:clamp(17px,3.4svh,30px)}
+  main.story[data-album=film] .print {background:linear-gradient(125deg,#fff9ea,#ffe6c4);color:#50252c}
+  main.story[data-album=film] .print img {max-height:35svh;max-width:73vw}
+  main.story[data-album=garden] .print img {max-height:38svh;max-width:59vw}
+  main.story[data-album=stars] .album {inset:max(60px,11svh) 7% 42%}
+  main.story[data-album=stars] .album .print {width:clamp(44px,min(15vw,8.6svh),76px)}
+  main.story[data-scene=envelope] #seal {width:min(76vw,51svh);filter:brightness(1.1)}
+  main.story[data-scene=envelope] .garden {opacity:.72}
+  main.story[data-scene=letter] #message {inset:calc(60px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom))}
+  main.story[data-scene=letter] #message::before {display:none}
+  main.story[data-scene=letter] #message section {
+    width:min(89vw,29rem);height:auto;min-height:0;max-height:calc(100% - 82px);
+    padding:clamp(22px,6vw,32px);overflow-y:auto;background:linear-gradient(115deg,#fff3d9,#fff9ef 42%,#ffe6d6);
+    color:#502431;scroll-padding-block:20px;
+  }
+  main.story[data-scene=letter] #message #hint {font-size:clamp(16px,4.3vw,19px);line-height:1.52;color:#40202a}
+  main.story[data-scene=letter] #message #actions {margin-top:16px}
+  main.story[data-scene=lanterns] #message {top:24dvh}
+  main.story[data-scene=lanterns] #message #hint {font-size:clamp(15px,2.35svh,18px);max-width:29ch}
+  main.story .lanterns {width:94vw;top:55%}
+  main.story .lantern i {box-shadow:0 0 26px var(--silk),inset 0 -6px 16px #fff3a7;filter:brightness(1.15)}
+  main.story[data-scene=heart] .lights {width:86vw;top:9dvh;height:47dvh}
+  main.story[data-scene=heart] .lights i {
+    background:radial-gradient(#fffde0 30%,#ffd672 60%,#ff9233);width:clamp(5px,1.55vw,8px);
+    box-shadow:0 0 5px #ffdb75,0 0 13px #ff9a25;
+  }
+  main.story[data-scene=heart] #message {top:65dvh}
+  main.story[data-scene=heart] #message #hint {font-size:clamp(16px,2.4svh,19px);max-width:32ch}
+  main.story.keepsake #portrait {inset:9dvh 9vw 50dvh}
+  main.story.keepsake #message {top:68dvh}
+  main.story.keepsake[data-scene=forever] #message {top:72dvh}
+  main.story.keepsake[data-scene=forever] #message h1 {font-size:min(6.1vw,4svh);line-height:1.23;max-width:25ch}
+  main.story.keepsake #message #hint {font-size:clamp(15px,2.1svh,18px);line-height:1.4;text-wrap:balance}
+  main.story.keepsake #message .dedication {margin-top:1.7svh}
+  main.story.keepsake #message #actions {margin-top:2.6svh}
+  main.story .continuation {bottom:calc(4svh + env(safe-area-inset-bottom));width:87vw}
+  @media (max-height:640px) {
+    main.story.keepsake #portrait {inset:9dvh 11vw 55dvh}
+    main.story.keepsake[data-scene=forever] #message {top:71dvh}
+    main.story.keepsake #message .dedication {margin-top:6px;font-size:21px}
+    main.story.keepsake #message #actions {margin-top:9px}
+    main.story[data-album] #message #actions {margin-top:14px}
+    main.story[data-album] #message {top:75%}
+  }
+}
