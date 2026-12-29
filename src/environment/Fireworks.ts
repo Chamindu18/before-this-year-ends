@@ -38,7 +38,16 @@ export function fireworks(root: HTMLElement) {
     rgb.setXYZ(index++,power,power*(.64-.43*pink+.28*white),power*(.2+.39*pink+.55*white));
   }
   function cue(detail:string){root.dispatchEvent(new CustomEvent('fire-cue',{detail}));}
+  type Shell = readonly [number,number,number,number,'gold'|'pink'|'heart'|'snow'|'willow'];
+  const shells: Shell[] = [...score];
+  function touch(x:number,y:number) {
+    if (!mesh.visible || elapsed < 5 || y > .73) return;
+    if (shells.length >= score.length+3) shells.splice(score.length,1);
+    shells.push([elapsed,x,y,.14,Math.random()<.5?'pink':'gold']);
+    cue('boom');
+  }
   function enter(active:boolean){
+    shells.length = score.length;
     elapsed=-.001;
     mesh.visible=active;
     geometry.setDrawRange(0,0);
@@ -69,7 +78,7 @@ export function fireworks(root: HTMLElement) {
         point(.5+Math.cos(angle)*r/w,.48+Math.sin(angle)*r/h,5,Math.sin(Math.PI*phase)*.9);
       }
     }else if(before<5) root.classList.remove('counting');
-    for(const [at,x,y,r,kind] of score){
+    for(const [at,x,y,r,kind] of shells){
       const age=elapsed-at;
       if(age< -1 || age>3.3)continue;
       if(before<at-1 && age>=-1)cue('launch');
@@ -88,7 +97,7 @@ export function fireworks(root: HTMLElement) {
       flare=Math.max(flare,Math.exp(-age*4));
       point(x,y,unit*.65,Math.exp(-age*6)*.82,pink,white);
       for(let j=0;j<7;j++)point(x+.035*age*Math.cos(j),y-.02*age+.018*Math.sin(j),unit*(.16+age*.09),.038*fade,0,1);
-      const n=Math.floor(175*budget);
+      const n=Math.floor(180*budget);
       const trails=willow?19:10;
       for(let i=0;i<n;i++){
         const theta=i*2.39996323;
@@ -101,7 +110,7 @@ export function fireworks(root: HTMLElement) {
         for(let j=0;j<trails;j++){
           const t=age-j*(willow?.025:.015);
           if(t<0)break;
-          const reach=r*unit*(1-Math.exp(-2.5*t));
+          const reach=r*unit*1.12*(1-Math.exp(-2.5*t));
           const px=x+(a*reach+t*3)/w;
           const py=y+(b*reach+t*t*unit*(willow?.045:heart?.009:.023))/h;
           if(py>.73)continue;
@@ -109,7 +118,7 @@ export function fireworks(root: HTMLElement) {
           point(px,py,j===0?11:5,power*(j===0?1.8:.86),pink,white);
           if(!j && i%2===0){
             const ry=.755+(.75-py)*.27;
-            point(px+.012*Math.sin(18*age+i),ry,12,power*.46,pink,white);
+            point(px+.012*Math.sin(18*age+i),ry,12,power*.68,pink,white);
           }
         }
       }
@@ -122,5 +131,5 @@ export function fireworks(root: HTMLElement) {
       attr.needsUpdate=true;
     }
   }
-  return {mesh,enter,resize,update,dispose(){geometry.dispose();material.dispose();}};
+  return {mesh,touch,enter,resize,update,dispose(){geometry.dispose();material.dispose();}};
 }

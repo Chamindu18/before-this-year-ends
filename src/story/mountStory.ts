@@ -1,6 +1,11 @@
+import { continuation, prepareSeal } from './continuation';
+import { lanterns } from './wishes';
+import '../styles/ending.css';
+import { album } from './album';
+import { installGlobe } from '../opening/globe';
 import { romance } from './romance';
 import { direction } from './direction';
-import { prepareTyping } from './typewriter';
+import { prepareInk } from './typewriter';
 import { compose } from './typography';
 import { glide, turnFrames } from './transitions';
 import { createStory, type Scene } from './StoryEngine';
@@ -13,12 +18,15 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   const scope = new AbortController();
   const options = { signal: scope.signal };
   const direct = direction(root, manual, scope.signal);
+  const bindGlobe = installGlobe(root, manual, scope.signal);
   const decorate = romance(root, manual, scope.signal);
+  const wishes = lanterns(root, manual, scope.signal);
+  const pictures = album(root, scope.signal, sync);
   const panel = root.querySelector('section')!;
   const next = root.querySelector<HTMLButtonElement>('#next')!;
   const seal = root.querySelector<HTMLButtonElement>('#seal')!;
   const prev = root.querySelector<HTMLButtonElement>('#prev')!;
-  let typing: ReturnType<typeof prepareTyping> | undefined;
+  let ink: ReturnType<typeof prepareInk> | undefined;
   let page = 0;
   const message = root.querySelector<HTMLElement>('#message')!;
   let opening = false;
@@ -30,14 +38,14 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   }
 
   function readPage(forward = true) {
-    typing?.finish();
+    ink?.finish();
     panel.dataset.folio = '31 DEC 2026     ·     ' + (page + 1) + ' / ' + pages.length;
     compose(panel, pages[page]![0], pages[page]![1], true);
     panel.scrollTop = 0;
     prev.hidden = page === 0;
     next.textContent = page === pages.length - 1 ? 'Make a wish' : 'Next page';
-    typing = forward && !manual && typeof Intl.Segmenter === 'function'
-      ? prepareTyping(panel, next) : undefined;
+    ink = forward && !manual
+      ? prepareInk(panel) : undefined;
     panel.focus({ preventScroll: true });
   }
   let current: Scene;
@@ -46,7 +54,8 @@ export function mountStory(root: HTMLElement, manual: boolean) {
 
   function controls() {
     seal.hidden = current.id !== 'envelope';
-    next.hidden = !seal.hidden;
+    next.hidden = !seal.hidden || (current.id === 'lanterns' && !wishes.all()) ||
+      (!manual && ['midnight','portrait','heart'].includes(current.id));
     prev.hidden = true;
     if (current.id === 'letter') {
       prev.hidden = page === 0;
@@ -56,14 +65,19 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   }
 
   async function render(scene: Scene) {
-    const animate = !!current && !manual;
+    const animate = !!current && !manual && scene.id !== 'welcome';
     if (animate) {
       lock(true);
       // createStory schedules the new deadline immediately after calling render.
       await Promise.resolve();
       if (scope.signal.aborted) return;
       sync();
-      await glide(message, [{opacity:1, translate:'0 0'}, {opacity:0, translate:'0 -16px'}], 340, scope.signal);
+      if (current.id === 'letter' || current.id === 'universe' || current.id === 'heart') {
+        root.classList.add('dissolving');
+        await glide(current.id === 'universe' ? root.querySelector<HTMLElement>('.album')! : message,
+          [{opacity:1},{opacity:0,translate:'0 -8vh',filter:'blur(7px)'}],1050,scope.signal);
+        root.classList.remove('dissolving');
+      } else await glide(message, [{opacity:1, translate:'0 0'}, {opacity:0, translate:'0 -16px'}], 340, scope.signal);
       if (scope.signal.aborted) return;
     }
     seal.classList.remove('opening');
@@ -73,7 +87,15 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     root.dataset.scene = scene.id;
     direct(scene.id);
     decorate(scene.id);
+    pictures.show(scene.id);
     compose(panel, scene.title, scene.text);
+    if (scene.id === 'forever') {
+      const signature = document.createElement('span');
+      signature.className = 'dedication';
+      signature.textContent = 'Forever yours, Tutuu 🤍';
+      panel.querySelector('#hint')!.append(signature);
+    }
+    wishes.show(scene.id);
     panel.scrollTop = 0;
     controls();
     if (scene.id === 'letter') readPage();
@@ -87,14 +109,17 @@ export function mountStory(root: HTMLElement, manual: boolean) {
       lock(false);
       sync();
     }
-    if (scene.id === 'letter') typing?.start();
+    if (scene.id === 'letter') ink?.start();
     if (scene.id === 'letter') panel.focus({ preventScroll: true });
     if (scene.id === 'envelope') seal.focus({ preventScroll: true });
   }
 
   const story = createStory(scenes, render);
+  prepareSeal(seal);
+  continuation(root, story.progress, scope.signal);
+  bindGlobe(() => { sync(); story.advance(); });
   function sync() {
-    story.configure(document.hidden ||  busy, manual);
+    story.configure(document.hidden || busy || pictures.open(), manual);
     controls();
   }
   async function turn(direction: number) {
@@ -106,30 +131,36 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     readPage(direction > 0);
     if (!manual) await glide(panel, turnFrames(direction, true), 440, scope.signal);
     lock(false);
-    typing?.start();
+    ink?.start();
     panel.focus({ preventScroll: true });
   }
+  panel.addEventListener('click', () => {
+    if (!busy && current.id === 'letter') ink?.finish();
+  },options);
   next.addEventListener('click', event => {
-    if (busy || event.detail > 1) return;
-    if (current.id === 'letter' && typing?.finish()) return;
+    if (busy || next.hidden || event.detail > 1) return;
+    if (current.id === 'letter' && ink?.finish()) return;
     if (current.id === 'letter' && page < pages.length - 1) {
       void turn(1);
     } else story.advance();
   }, options);
   prev.addEventListener('click', () => {
-    typing?.finish();
+    ink?.finish();
     void turn(-1);
   }, options);
   seal.addEventListener('click', async () => {
-    if (opening || current.id !== 'envelope') return;
+    if (opening || busy || current.id !== 'envelope') return;
     opening = true;
     seal.classList.add('opening');
     await Promise.allSettled(seal.getAnimations({ subtree: true }).map(a => a.finished));
+    if (document.hidden && !scope.signal.aborted) {
+      await new Promise<void>(resolve => document.addEventListener('visibilitychange', () => resolve(), {once:true,signal:scope.signal}));
+    }
     opening = false;
     if (!scope.signal.aborted) story.advance();
     if (!busy) seal.classList.remove('opening');
   }, options);
   document.addEventListener('visibilitychange', sync, options);
   sync();
-  return () => { typing?.finish(); scope.abort(); story.dispose(); };
+  return () => { ink?.finish(); scope.abort(); story.dispose(); };
 }

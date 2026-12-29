@@ -12,6 +12,8 @@ import { createPortrait, duration, stage } from './effects/Portrait';
 import './styles/global.css';
 import { mountStory } from './story/mountStory';
 
+import './styles/finale.css';
+
 const params = new URLSearchParams(location.search);
 const lab = import.meta.env.DEV && params.has('lab');
 const reduced = params.get('motion') === 'off';
@@ -51,9 +53,14 @@ function start(context: WebGL2RenderingContext) {
   let intensity = 1;
   stageRoot.addEventListener('chapter', event => {
     const id = (event as CustomEvent<string>).detail;
+    if (id === 'portrait' || id === 'forever') reveal();
+    else if (portrait) {
+      releasePortrait();
+      shower.mesh.visible = true;
+    }
     show.enter(!reduced && id === "midnight");
     if (!reduced) petals.enter(id);
-    intensity = id === 'letter' ? .15 : id === 'envelope' ? .5 : id === 'midnight' ? .3 : 1;
+    intensity = id === 'portrait' || id === 'forever' ? .10 : id === 'letter' ? .15 : id === 'envelope' ? .5 : id === 'midnight' ? .3 : 1;
     refresh();
   }, options);
   let frame = 0;
@@ -67,12 +74,32 @@ function start(context: WebGL2RenderingContext) {
   let elapsed = 0;
   let warning = '';
 
+  function reveal() {
+    if (!photo.complete || !photo.naturalWidth) return;
+    const ending = stageRoot.dataset.scene === 'forever';
+    if (!portrait) {
+      mount.replaceChildren(photo);
+      photo.style.opacity = '0';
+      try {
+        portrait = createPortrait(photo, innerWidth < 768 ? 30000 : 80000);
+        scene.add(portrait.mesh);
+        shower.mesh.visible = true;
+        elapsed = reduced || ending ? duration : 0;
+      } catch (error) {
+        console.warn('Using static stars', error);
+        staticStars();
+      }
+    }
+    if (ending) elapsed = Math.max(elapsed, duration);
+  }
+  stageRoot.addEventListener('photo-ready', () => { reveal(); refresh(); }, options);
+
   function update() {
     portrait?.seek(elapsed);
     const message = lost ? 'Waiting for graphics to recover…' : warning ||
       (portrait ? stage(elapsed) : 'Golden Midnight') + (paused ? ' · Paused' : '');
     if (status.textContent !== message) status.textContent = message;
-    if (portrait) slider.value = String(elapsed);
+    if (portrait && lab) slider.value = String(elapsed);
     renderer.render(scene, camera);
   }
 
@@ -88,9 +115,9 @@ function start(context: WebGL2RenderingContext) {
     last = now;
     time!.value += delta;
     atmosphere.update(delta);
-    show.update(delta);
+    show.update(ms / 1000);
     petals.update(delta, time!.value);
-    if (portrait) elapsed = Math.min(duration, elapsed + delta);
+    if (portrait) elapsed = lab ? Math.min(duration, elapsed + ms / 1000) : elapsed + ms / 1000;
     if (quality.sample(ms)) {
       refresh();
       return;
@@ -195,10 +222,15 @@ function start(context: WebGL2RenderingContext) {
     refresh();
   }, options);
   stageRoot.addEventListener('pointerdown', event => {
-    if (portrait || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer, button, section')) return;
+    if (stageRoot.dataset.scene === "welcome" || paused || lost || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('footer, button, section')) return;
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) * canvas.clientWidth / rect.width;
     const y = (event.clientY - rect.top) * canvas.clientHeight / rect.height;
+    if (portrait) {
+      portrait.scatter(event.clientX/innerWidth,event.clientY/innerHeight);
+      return;
+    }
+    show.touch(x/canvas.clientWidth,y/canvas.clientHeight);
     if (ocean.mesh.visible && y > ocean.mesh.material.uniforms.view!.value.z) {
       ocean.ripple(x, y);
       stageRoot.dispatchEvent(new CustomEvent('water-hit', { detail: event }));
@@ -245,6 +277,59 @@ function start(context: WebGL2RenderingContext) {
   }
   window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); }, options);
   import.meta.hot?.dispose(dispose);
+}
+
+// Preload once. Only mount the photo during the two closing chapters.
+const photo = new Image();
+photo.alt = 'The two of us, cheek to cheek';
+// On devices without WebGL, sample the same local photo into a dotted gold silhouette.
+function staticStars() {
+  const surface = document.createElement('canvas');
+  surface.width = 960;
+  surface.height = Math.round(960*photo.naturalHeight/photo.naturalWidth);
+  const ink = surface.getContext('2d');
+  if (!ink) return;
+  ink.drawImage(photo,0,0,surface.width,surface.height);
+  const pixels = ink.getImageData(0,0,surface.width,surface.height).data;
+  ink.clearRect(0,0,surface.width,surface.height);
+  for (let y=2;y<surface.height;y+=5) {
+    for(let x=2;x<surface.width;x+=5) {
+      const i = (y*surface.width+x)*4;
+      const light = (pixels[i]!+2*pixels[i+1]!+pixels[i+2]!)/1020;
+      ink.fillStyle = light>.73 ? '#ffecc0' : '#f7ad50';
+      ink.globalAlpha = light;
+      ink.beginPath();
+      ink.arc(x+Math.random(),y+Math.random(),.6+light*2,0,Math.PI*2);
+      ink.fill();
+    }
+  }
+  const fallback = new Image();
+  fallback.alt = 'Our portrait in golden stars';
+  fallback.src = surface.toDataURL();
+  fallback.style.opacity = '1';
+  mount.replaceChildren(fallback);
+}
+if (!lab) {
+  function placePhoto() {
+    const id = stageRoot.dataset.scene;
+    const active = id === 'portrait' || id === 'forever';
+    const ready = active && photo.complete && photo.naturalWidth > 0;
+    stageRoot.classList.toggle('keepsake', ready);
+    if (!ready) mount.replaceChildren();
+    else if (!context) {
+      staticStars();
+    }
+  }
+  stageRoot.addEventListener('chapter', placePhoto);
+  photo.onload = () => {
+    placePhoto();
+    if (stageRoot.classList.contains('keepsake')) stageRoot.dispatchEvent(new Event('photo-ready'));
+  };
+  photo.src = import.meta.env.BASE_URL + 'images/memories/us.webp';
+  import.meta.hot?.dispose(() => {
+    stageRoot.removeEventListener('chapter', placePhoto);
+    photo.onload = null;
+  });
 }
 
 const context = canvas.getContext('webgl2', { alpha: true, antialias: false });

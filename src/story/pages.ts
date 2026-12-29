@@ -1,25 +1,34 @@
 export const pages = [
-  ['My love,', `I’ve been sitting here trying to figure out how to start this letter and honestly, Babii, I just wish you were next to me. I’d hold your hand and probably forget half the things I wanted to say the second you smiled at me. 😂
+  ['My love,', `I wish I could sit next to you while you read this. 💌
 
-So let me write them down while I still can. 💌`],
-  ['Suti,', `Imagine telling me back in March 2025 that a year later, on March 1st, I’d get to call you my girlfriend. 🥹
+I’d be trying to sneak a look at your face to see if you’re smiling yet. 🥹
 
-I keep thinking about the day we told each other how we felt, the first time we held hands and our first kiss. 🫶 I wish I could go back for a minute and feel all of that for the first time again.`],
-  ['Darling,', `There’s something I didn’t quite manage to say properly before. I know I hurt you, and I’m really sorry. I never meant to make you feel that way. I never stopped caring about you, even on the days I did a poor job of showing it.
+And if you looked up and caught me, I’d probably just smile back and forget everything I wanted to say. 😂`],
+  ['Suti,', `When we met in March 2025, I had no idea I’d get to call you my girlfriend on March 1st, 2026. 🫶
 
-You deserved to feel loved on those days too. I wish I’d understood that sooner. 🤍`],
-  ['Thank you,', `For hearing me out, for forgiving me and for not giving up on us. I know that wasn’t always easy. It means more to me than I think I’ve ever told you. 🤍
+I still think about the day we finally told each other how we felt. 🥹
 
-I meant what I said about doing better. I want you to notice it on a perfectly ordinary day, in the little things I remember and the time I make for you. 🫂`],
-  ['My beautiful girl,', `You know how much I love your smile and those eyes. 🥰 But I wish you could see what I see when you’re having a hard time and you still find a way to keep going.
+Our first time holding hands, our first kiss… I wish I could feel those butterflies all over again. 🦋`],
+  ['Babii,', `You know that little face you make in your selfies? 🥰 I love that face so much. 💕
 
-I’m so proud of you, Babii. And when you’re tired, you can lean on me too. You don’t always have to be the strong one. 💗`],
-  ['Kuchu Puchu,', `A whole new part of your life is about to begin. I hope everything you’ve worked for in your studies pays off and your career starts even better than you imagined. 🌷
+I love your eyes, and I’m especially happy when I’m the reason you’re smiling. 🤍
 
-I’m already looking forward to the day you tell me you got the news you were hoping for. I want to hear every little detail, okay? 🎓✨`],
-  ['Happy New Year,', `Here’s to more of us in 2027. More laughs, more kisses, more walks holding your hand and a hundred little moments we’ll still be talking about years from now. 🥂✨
+But my favourite thing about being with you is how easily we can be silly together, even through a phone screen. 🫂`],
+  ['Darling,', `I’m sorry for the times I hurt you. ❤️‍🩹 I never meant to, and I never stopped caring about you, even when I didn’t show it well. 🤍
 
-I want to be wishing you a happy new year when we’re both old and you’re still making me forget what I was going to say with that smile. I love you forever. ❤️
+Thank you for forgiving me and for not giving up on us. 🫂
 
-Always yours,  Tutuu 💕`],
+I meant what I said about doing better. 💗 I want you to feel it in the time I make for you and the little things I remember. 🌷`],
+  ['My beautiful girl,', `I’ve seen you keep going on days when you had so much to deal with, and I’m so proud of you. 🥹
+
+I hope all that hard work pays off in your studies and that you love the career you’re about to start. 🎓
+
+I want to hear every detail of your first day, even what you had for lunch. 🥰`],
+  ['Kuchu Puchu,', `In 2027, I want more walks holding your hand, more kisses and more photos of us making ridiculous faces. 📸
+
+I want to be wishing you a happy new year when we’re both old and you’re still making me forget what I was saying with that smile. 🥹
+
+I love you, and I want to keep loving you forever. ❤️
+
+Always yours, Tutuu 💕`],
 ] as const;

@@ -65,5 +65,12 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
 
   enter(0);
   blockedUntil = 0;
-  return { advance, configure, dispose() { disposed = true; cancel(); } };
+  /** Read the same clock as the deadline, including any time spent on hold. */
+  function progress() {
+    const scene = scenes[index]!;
+    if (scene.mode !== 'auto' || manual || disposed) return null;
+    const elapsed = scene.ms - remaining + (timer === undefined ? 0 : now() - started);
+    return {id:scene.id, elapsed, fraction:Math.min(1,elapsed/scene.ms)};
+  }
+  return { advance, configure, progress, dispose() { disposed = true; cancel(); } };
 }

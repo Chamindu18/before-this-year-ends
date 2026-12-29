@@ -2,8 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial, Vector4
 
 export const duration = 20;
 export function stage(t: number) {
-  return t < 2 ? 'Scattered stars' : t < 9 ? 'Gathering' : t < 13 ? 'Golden portrait'
-    : t < 17 ? 'Natural colours' : 'Original photograph';
+  return t < 2 ? 'Scattered stars' : t < 9 ? 'Gathering' : 'Living golden portrait';
 }
 
 /** Sample a jittered grid once. Use source luminance to keep fine facial shading. */
@@ -34,11 +33,12 @@ export function createPortrait(image: HTMLImageElement, budget: number) {
   const seconds = { value: 0 };
   const scale = { value: 1 };
   const size = { value: 1 };
+  const touch = new Vector4(0,0,-10,1);
   const material = new ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { rect: { value: rect }, seconds, size, scale },
+    uniforms: { rect: { value: rect }, seconds, size, scale, touch: {value:touch} },
     vertexShader: `
-      uniform vec4 rect;
+      uniform vec4 rect, touch;
       uniform float seconds, size, scale;
       attribute vec3 rgb;
       varying vec4 tint;
@@ -64,24 +64,29 @@ export function createPortrait(image: HTMLImageElement, budget: number) {
 
         float light = dot(rgb,vec3(.2126,.7152,.0722));
         float sparkle = .8+.2*sin(6.*seconds+417.*s);
-        float colour = smoothstep(13.,16.8,seconds);
+        float pulse = .95+.05*sin(seconds*2.2);
         vec3 gold = mix(vec3(.86,.42,.09), vec3(1.,.91,.64), light);
         vec2 edge = min(position.xy, 1.-position.xy);
         float rim = min(edge.x,min(position.y*3.5,1.-position.y));
         float dissolve = smoothstep(.0,.10,rim+.018*sin(22.*position.y+11.*position.x));
         float glint = smoothstep(.983,1.,u)*pow(sparkle,12.);
-        target += (1.-dissolve)*.10*(1.-colour)*vec2(cos(s*400.),sin(s*400.));
-        gl_Position = vec4(mix(origin,target,p),0.,1.);
+        target += (1.-dissolve)*.10*vec2(cos(s*400.),sin(s*400.));
+        vec2 spot = mix(origin,target,p);
+        spot += p*pow(u,42.)*.029*vec2(sin(seconds+51.*s),cos(seconds*.67+13.*s));
+        vec2 diff = (spot-touch.xy)*vec2(touch.w,1.);
+        float beat = sin(3.14159*clamp((seconds-touch.z)/.85,0.,1.));
+        spot += diff / vec2(touch.w,1.) * beat * 1.4 * (1.-smoothstep(.0,.32,length(diff)));
+        gl_Position = vec4(spot,0.,1.);
 
         float settled = smoothstep(.56,1.,p);
-        float edgeAlpha = mix(.04+.96*dissolve,smoothstep(0.,.062,rim),colour);
+        float edgeAlpha = .04+.96*dissolve;
         float energy = (pow(light,1.65)+.5*glint)*edgeAlpha;
         float dust = (.024+.52*pow(u,9.)+.42*glint)*(1.-.72*age);
-        float alpha = mix(dust, mix(energy*sparkle*1.45,edgeAlpha,colour), settled);
+        float alpha = mix(dust, energy*sparkle*1.55*pulse, settled);
         gold = mix(vec3(1.,.71,.32),gold,settled);
         gold = mix(gold,vec3(1.,.98,.82),glint);
-        tint = vec4(mix(gold,rgb,colour), min(1.,alpha)*smoothstep(0.,1.3,seconds));
-        float grain = size*mix(1.+1.36*light+glint,2.2,colour);
+        tint = vec4(gold, min(1.,alpha)*smoothstep(0.,1.3,seconds));
+        float grain = size*(1.+1.36*light+glint);
         gl_PointSize = mix(scale*(1.3+2.*u+6.*glint), grain, settled);
       }`,
     fragmentShader: `
@@ -104,13 +109,15 @@ export function createPortrait(image: HTMLImageElement, budget: number) {
   }
   function seek(t: number) {
     seconds.value = t;
-    const fade = Math.min(1, Math.max(0, (t - 17) / 3));
-    image.style.opacity = String(fade * fade * (3 - 2 * fade));
-    mesh.visible = t < duration;
+    image.style.opacity = '0';
+    mesh.visible = true;
   }
   function dispose() {
     geometry.dispose();
     material.dispose();
   }
-  return { mesh, resize, seek, dispose };
+  function scatter(x:number,y:number) {
+    touch.set(2*x-1,1-2*y,seconds.value,innerWidth/innerHeight);
+  }
+  return { mesh, resize, seek, dispose, scatter };
 }

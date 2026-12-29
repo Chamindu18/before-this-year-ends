@@ -1,43 +1,49 @@
-/** Preserve full copy for assistive technology while typing whole emoji clusters. */
-export function prepareTyping(panel: HTMLElement, button: HTMLButtonElement) {
+/** Measure the actual wrapped lines, preserving natural text reflow and intact emoji. */
+export function prepareInk(panel: HTMLElement) {
   const hint = panel.querySelector<HTMLElement>('#hint')!;
-  const label = button.textContent;
-  const original = Array.from(hint.childNodes);
-  const copy = original[0]?.textContent ?? '';
-  const accessible = document.createElement('span');
-  accessible.className = 'reader-copy';
-  accessible.textContent = hint.textContent;
-  const ink = document.createElement('span');
-  ink.className = 'ink';
-  ink.setAttribute('aria-hidden', 'true');
-  hint.replaceChildren(accessible, ink);
-  button.textContent = 'Show full page';
-  const parts = Array.from(new Intl.Segmenter('en').segment(copy), s => s.segment);
-  let index = 0;
-  let frame = 0;
-  let due = 0;
-  let done = false;
-
+  const words: HTMLElement[] = [];
+  const copy = hint.firstChild;
+  if (copy?.nodeType === Node.TEXT_NODE) {
+    const body = document.createDocumentFragment();
+    for (const token of copy.textContent!.split(/(\s+)/u)) {
+      if (!token.trim()) { body.append(token); continue; }
+      const word = document.createElement('span');
+      word.textContent = token;
+      body.append(word);
+      words.push(word);
+    }
+    copy.replaceWith(body);
+  }
+  const signature = hint.querySelector<HTMLElement>('.signature');
+  if (signature) words.push(signature);
+  let started = false;
+  let complete = false;
+  const flights: Animation[] = [];
   function finish() {
-    if (done) return false;
-    done = true;
-    cancelAnimationFrame(frame);
-    hint.replaceChildren(...original);
-    button.textContent = label;
+    if (complete) return false;
+    complete = true;
+    flights.forEach(a => a.cancel());
+    hint.style.visibility = '';
     return true;
   }
-
-  function tick(now: number) {
-    if (done) return;
-    if (now >= due) {
-      if (index === parts.length) { finish(); return; }
-      const glyph = parts[index++]!;
-      ink.textContent += glyph;
-      if (index % 6 === 1) panel.dispatchEvent(new Event("ink-stroke", { bubbles: true }));
-      due = now + (/[.!?\n]/.test(glyph) ? 145 : glyph === ',' ? 75 : 21);
-    }
-    frame = requestAnimationFrame(tick);
+  hint.style.visibility = 'hidden';
+  function start() {
+    if (complete || started) return;
+    started = true;
+    const tops = words.map(word=>word.offsetTop);
+    let y = -100, line = -1;
+    hint.style.visibility = '';
+    words.forEach((word,i)=>{
+      if (Math.abs(tops[i]!-y)>8) { y=tops[i]!; line++; }
+      flights.push(word.animate([
+        {opacity:0,textShadow:'0 0 12px #ffb642'},
+        {opacity:.84,textShadow:'0 0 6px #ffc45b',offset:.5},
+        {opacity:1,textShadow:'none'}
+      ],{duration:710,delay:line*370,fill:'backwards'}));
+    });
+    const last = flights.at(-1);
+    if (last) last.onfinish = finish;
+    else finish();
   }
-
-  return { start() { if (!done) frame = requestAnimationFrame(tick); }, finish };
+  return { start, finish };
 }

@@ -64,7 +64,7 @@ export function createSound(signal: AbortSignal) {
         wind.start();
       } catch { void ctx?.close(); ctx = undefined; }
     }
-    if (!music && import.meta.env.VITE_STORY_MUSIC === '1') {
+    if (!music && import.meta.env.VITE_STORY_MUSIC !== '0') {
       music = new Audio(import.meta.env.BASE_URL + 'audio/story.mp3');
       music.loop = true;
       music.onerror = () => console.warn('Optional soundtrack unavailable. Continuing with effects.');
@@ -118,8 +118,9 @@ export function createSound(signal: AbortSignal) {
   }
   function fade() {
     if (!active || !music || muted || document.hidden) return;
-    const goal = scene === 'letter' ? .11 : scene === 'forever' ? .045 : .24;
-    level += (goal - level) * .12;
+    const goal = scene === 'letter' ? .11 : scene === 'forever' ? 0 : scene === 'midnight' ? .16 : .28;
+    level += (goal - level) * (goal === 0 ? .055 : .09);
+    if (!goal && level < .002) { level = 0; music.pause(); }
     if (music && active) music.volume = level;
   }
   const timer = window.setInterval(fade, 100);
