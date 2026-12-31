@@ -44,12 +44,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .story button { transition-property: transform, box-shadow, border-color, filter; }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .story button:hover { transform: translateY(-3px); }
   }
   .story button:active { transform: scale(.96); }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .story button:hover, #next:hover {
     border-color: #fff5cf;
     box-shadow: 0 0 12px #ffc36b70, 0 0 42px #ffb44863, 0 8px 25px #0006;
@@ -82,12 +82,12 @@
   background: linear-gradient(105deg, transparent 30%, #fff9, transparent 70%);
   transform: translateX(-110%); pointer-events: none;
 }
-@media (hover:hover) {
+@media (hover: hover) and (pointer: fine) {
   .story #actions button:hover { background: #6d233e; color: #fff4d8; border-color: #ffdbac; }
   .moving #actions button:hover::after { transform: translateX(9px); }
   .moving #actions button:hover::before { transform: translateX(110%); transition: transform .75s; }
+  .story #actions button:active { background: #852a48; color: white; }
 }
-.story #actions button:active { background: #852a48; color: white; }
 .story[data-scene=envelope] #actions { display:none }
 .story[data-scene=envelope] #message { top: 50dvh }
 .story[data-scene=envelope] h1 { font-size:min(8vw,5dvh) }
@@ -164,7 +164,7 @@
   transform-origin: left center;
   transition: transform .53s cubic-bezier(.4,0,.2,1);
 }
-@media (hover:hover) {
+@media (hover: hover) and (pointer: fine) {
   .story #actions #next:hover {
     background: linear-gradient(112deg,#ffe8bb,#fff1ce 32%,#f7c272 90%);
   }
@@ -174,9 +174,14 @@
     transform: translateY(-7px) scale(1.035);
     box-shadow: 0 16px 28px #02061599, 0 5px 28px #ef849b66;
   }
+  .story #actions button:not(#prev):active::before { transform:scaleX(1); transition-duration:.12s; }
 }
-.story #actions button:not(#prev):active::before { transform:scaleX(1); transition-duration:.12s; }
 .story.moving #actions button:active { transform:scale(.97); }
 .story #message[inert] { pointer-events:none; }
 .story #actions button { max-width:94vw; }
 .story:not(.moving) #actions button::before { transition-duration:.15s; }
+
+/* Touch navigation reuses the same button. Keep press feedback on the button itself. */
+@media (hover: none), (pointer: coarse) {
+  .story #actions button:not(#prev)::before { display: none; }
+}

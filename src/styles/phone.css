@@ -29,7 +29,6 @@
     background:linear-gradient(110deg,#ffe7b5,#fff2d2 35%,#f7bd6b);
     color:#392110;min-height:48px;max-width:88vw;
   }
-  main.story:not(.keepsake) #message #actions #next:active {color:#fff}
   main.story[data-album] .album {inset:max(58px,10svh) 7% 44%}
   main.story[data-album] #message {top:74%;left:0;width:100%}
   main.story[data-album] #message section {padding-inline:6vw}
