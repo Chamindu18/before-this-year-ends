@@ -115,3 +115,29 @@ main.story[data-scene=letter] #hint .letter-paragraph {display:block}
 main.story[data-scene=letter] #hint .letter-paragraph + span {margin-top:.88em}
 main.story[data-scene=letter] #hint .signature {white-space:pre-line;line-height:1.12;padding-top:0}
 main.story[data-scene=letter] .signature::after,main.story[data-scene=letter] #message section::after {display:none}
+
+/* Mobile photo frame and touch navigation */
+@media (max-aspect-ratio: 1/1) {
+  main.story[data-scene="meeting"][data-album="film"] .album .print {
+    width: min(68vw, 28svh);
+    box-sizing: border-box;
+  }
+  main.story[data-scene="meeting"][data-album="film"] .album .print img {
+    width: 100%;
+    height: 35svh;
+    object-fit: cover;
+    object-position: 50% 32%;
+  }
+  main.story[data-scene="meeting"][data-album="film"] .album .print span {
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  main.story #message #actions button:not(#prev)::before { display: none; }
+  main.story:not(.keepsake) #message #actions #next:active {
+    color: #392110;
+    background: linear-gradient(110deg,#ffe7b5,#fff2d2 35%,#f7bd6b);
+  }
+}
