@@ -29,6 +29,7 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   const next = root.querySelector<HTMLButtonElement>('#next')!;
   const seal = root.querySelector<HTMLButtonElement>('#seal')!;
   const prev = root.querySelector<HTMLButtonElement>('#prev')!;
+  prev.textContent = 'Back';
   let ink: ReturnType<typeof prepareInk> | undefined;
   let page = 0;
   const scrollPositions = new Map<number, number>();
@@ -38,8 +39,9 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
       || (current.id === 'lanterns' && !wishes.all());
     if (corner && prev.parentElement !== root) root.append(prev);
     if (!corner && prev.parentElement !== actions) actions.prepend(prev);
-    prev.hidden = current.id === 'welcome';
-    prev.setAttribute('aria-label', current.id === 'letter' && page > 0 ? 'Previous page' : 'Previous screen');
+    prev.hidden = current.id === 'welcome' || current.id === 'title';
+    actions.classList.toggle('paired', !corner && !prev.hidden);
+    prev.setAttribute('aria-label', current.id === 'letter' && page > 0 ? 'Back to previous page' : 'Back to previous screen');
   }
   const message = root.querySelector<HTMLElement>('#message')!;
   let opening = false;
