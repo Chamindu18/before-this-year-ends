@@ -44,14 +44,19 @@ export function direction(root: HTMLElement, manual: boolean, signal: AbortSigna
   }, {signal, passive:true});
   root.addEventListener('click', event => {
     const target = (event.target as Element).closest('button');
-    if (!target) return;
+    if (!target || target.classList.contains('secret-flower')) return;
+    if (root.dataset.scene === 'letter' && ['next','prev'].includes(target.id)) return;
     if (target.id === 'enter-world' && root.dataset.scene === 'welcome') sound.start();
     const box = target.getBoundingClientRect();
     burst(event.detail ? event.clientX : box.x+box.width/2,
       event.detail ? event.clientY : box.y+box.height/2, 'wave');
     if (target.id === 'audio-toggle' || event.detail > 1) return;
-    sound.cue(target.id === 'seal' ? 'seal' : root.dataset.scene === 'letter' ? 'paper' : 'tap');
+    sound.cue(target.id === 'seal' ? 'seal' : 'tap');
   }, { capture:true, signal });
+  root.addEventListener('page-turn', () => sound.cue('page'), {signal});
+  root.addEventListener('flower-open', event => {
+    sound.cue((event as CustomEvent<boolean>).detail ? 'gold' : 'bloom');
+  }, {signal});
   root.addEventListener('water-hit', () => {
     sound.cue('water');
   }, {signal});

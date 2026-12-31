@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8'}).trim()
 const privateMedia = [
-  'audio/story.mp3',
-  ...Array.from({length:10},(_,i)=>'images/memories/'+(i+1)+'.webp'),
+  'audio/story.mp3','audio/love-story.mp3',
+  ...Array.from({length:17},(_,i)=>'images/memories/'+(i+1)+'.webp'),
   'images/memories/us.webp'
 ]
 const required = [
@@ -38,4 +38,4 @@ for (const path of readdirSync(cwd+'dist',{recursive:true})) {
 if (errors.length) {
   console.error(errors.join('\n'))
   process.exitCode = 1
-} else console.log('Release checks passed. All 26 media assets match dist and private paths are excluded from Git.')
+} else console.log('Release checks passed. All '+required.length+' media assets match dist and private paths are excluded from Git.')

@@ -2,8 +2,9 @@
 export function prepareInk(panel: HTMLElement) {
   const hint = panel.querySelector<HTMLElement>('#hint')!;
   const words: HTMLElement[] = [];
-  const copy = hint.firstChild;
-  if (copy?.nodeType === Node.TEXT_NODE) {
+  for (const paragraph of hint.querySelectorAll(".letter-paragraph")) {
+    const copy = paragraph.firstChild;
+    if (!copy) continue;
     const body = document.createDocumentFragment();
     for (const token of copy.textContent!.split(/(\s+)/u)) {
       if (!token.trim()) { body.append(token); continue; }

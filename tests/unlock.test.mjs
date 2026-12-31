@@ -19,7 +19,7 @@ test('gate contains no secrets and direct requests stay private',async()=>{
   const html = await (await get('/')).text()
   assert.ok(html.includes('Unlock our world'))
   assert.ok(!html.includes(env.INVITE) && !html.includes(env.SPECIAL_DATE))
-  for(const path of ['/images/memories/us.webp','/audio/story.mp3','/opening/globe.webp','/index.html','/assets/app.js'])
+  for(const path of ['/images/memories/us.webp','/audio/story.mp3','/audio/love-story.mp3','/opening/globe.webp','/index.html','/assets/app.js'])
     for(const method of ['GET','HEAD']) assert.equal((await get(path,'',method)).status,404)
 })
 test('wrong date, wrong invite, foreign origin and throttled requests fail',async()=>{

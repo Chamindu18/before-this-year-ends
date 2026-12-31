@@ -1,3 +1,4 @@
+import { flowers } from './flowers';
 import { continuation, prepareSeal } from './continuation';
 import { lanterns } from './wishes';
 import '../styles/ending.css';
@@ -14,7 +15,7 @@ import '../styles/story.css';
 import "../styles/typography.css";
 import { pages } from './pages';
 
-export function mountStory(root: HTMLElement, manual: boolean) {
+export function mountStory(root: HTMLElement, manual: boolean, sharedClock = false) {
   const scope = new AbortController();
   const options = { signal: scope.signal };
   const direct = direction(root, manual, scope.signal);
@@ -22,6 +23,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   const decorate = romance(root, manual, scope.signal);
   const wishes = lanterns(root, manual, scope.signal);
   const pictures = album(root, scope.signal, sync);
+  const blossoms = flowers(root, manual, scope.signal, sharedClock);
   const panel = root.querySelector('section')!;
   const next = root.querySelector<HTMLButtonElement>('#next')!;
   const seal = root.querySelector<HTMLButtonElement>('#seal')!;
@@ -66,6 +68,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   }
 
   async function render(scene: Scene) {
+    blossoms.clear();
     const animate = !!current && !manual && scene.id !== 'welcome';
     if (animate) {
       lock(true);
@@ -88,7 +91,6 @@ export function mountStory(root: HTMLElement, manual: boolean) {
     root.dataset.scene = scene.id;
     direct(scene.id);
     decorate(scene.id);
-    pictures.show(scene.id);
     compose(panel, scene.title, scene.text);
     if (scene.id === 'forever') {
       const signature = document.createElement('span');
@@ -96,6 +98,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
       signature.textContent = 'Forever yours, Tutuu 🤍';
       panel.querySelector('#hint')!.append(signature);
     }
+    pictures.show(scene.id);
     wishes.show(scene.id);
     panel.scrollTop = 0;
     controls();
@@ -110,6 +113,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
       lock(false);
       sync();
     }
+    blossoms.show(scene.id);
     if (scene.id === 'letter') ink?.start();
     if (scene.id === 'letter') panel.focus({ preventScroll: true });
     if (scene.id === 'envelope') seal.focus({ preventScroll: true });
@@ -126,6 +130,7 @@ export function mountStory(root: HTMLElement, manual: boolean) {
   async function turn(direction: number) {
     if (busy || page + direction < 0 || page + direction >= pages.length) return;
     lock(true);
+    root.dispatchEvent(new Event("page-turn"));
     if (!manual) await glide(panel, turnFrames(direction, false), 300, scope.signal);
     if (scope.signal.aborted) return;
     page += direction;

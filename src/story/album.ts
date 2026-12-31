@@ -1,9 +1,11 @@
+import {nodes} from './skyMap';
+import { ending } from './ending';
 import '../styles/album.css';
 
 const memories = [
   ['One of our earliest photos', 'You in front, me in the background. Look at us now. 🤍'],
   ['Our little pink hearts', 'I love how close we are in this one. 💕'],
-  ['Our hands', 'I still remember the first time you held my hand. 🫶'],
+  ['Our hands', 'I love how your fingers fit between mine. 🫶'],
   ['Matching faces', 'Even with a screen between us, we match. 🥹'],
   ['A kiss on your cheek', 'One more, please. ❤️'],
   ['Under the open sky', 'I love that smile when you lean in close.'],
@@ -11,12 +13,17 @@ const memories = [
   ['A flower in your hair', 'Those eyes get me every time. 🤍'],
   ['At the café', 'I’m so proud of the woman you’re becoming. 🌹'],
   ['That little face', 'I could look at that face all day, Kuchu Puchu. 💗'],
+  ['That little smile', 'You tilted your head just a little, and there it was. The smile I’d recognise anywhere.'],
+  ['Just behind me', 'All those green hills, and the first thing I look for is you smiling over my shoulder.'],
+  ['Wind in our hair', 'Your hand on my shoulder, your hair blowing across your face. I’d go back to this exact second.'],
+  ['On the trail', 'I want more days like this with you, Babii. Backpacks on, nowhere else we need to be.'],
+  ['Green and yellow', 'I love seeing that organising committee badge on you. I’m so proud I get to stand beside you.'],
+  ['A moment for us', 'Somewhere in the middle of a busy day, we got this little moment that was just ours.'],
+  ['Cheek to cheek', 'Look at you looking at me. How am I supposed to pick a favourite photo after this one? ♡'],
 ] as const;
 const chapters: Record<string,number> = {
   meeting:1, us:6, firsts:2, hands:3, kiss:5, admiration:7, eyes:8, strength:9
 };
-const nodes = [[15,23],[42,12],[73,19],[87,48],[64,62],[80,87],[44,85],[19,73],[10,49],[41,44]] as const;
-
 /** A native modal keeps keyboard focus inside the selected memory and holds the story timer. */
 export function album(root:HTMLElement, signal:AbortSignal, sync:()=>void) {
   const stage = document.createElement('div');
@@ -72,11 +79,17 @@ export function album(root:HTMLElement, signal:AbortSignal, sync:()=>void) {
     return button;
   }
 
+  let finish: (()=>void) | undefined;
+  signal.addEventListener('abort',()=>finish?.());
   function show(id:string) {
+    finish?.();
+    finish = undefined;
     stage.replaceChildren();
     delete root.dataset.album;
     const n = chapters[id];
-    if (n) {
+    if (id === 'forever') {
+      finish = ending(root);
+    } else if (n) {
       root.dataset.album = n>=7 ? 'garden' : 'film';
       const print = photo(n);
       const label = document.createElement('span');
@@ -89,15 +102,21 @@ export function album(root:HTMLElement, signal:AbortSignal, sync:()=>void) {
       path.setAttribute('viewBox','0 0 100 100');
       path.setAttribute('preserveAspectRatio','none');
       path.setAttribute('aria-hidden','true');
-      const line = document.createElementNS(path.namespaceURI,'polyline');
-      line.setAttribute('points',nodes.map(pair=>pair.join(',')).join(' ')+' 15,23');
+      const line = document.createElementNS(path.namespaceURI,'path');
+      line.setAttribute('d','M50 22 C23 -9 0 13 9 47 Q14 67 50 97 Q86 67 91 47 C100 13 77 -9 50 22Z');
+      line.setAttribute('pathLength','1');
       path.append(line);
+      const guide = document.createElement('small');
+      guide.className = 'memory-guide';
+      guide.textContent = 'Tap a photo to open a memory';
+      root.querySelector('#hint')!.append(guide);
       stage.append(path);
       nodes.forEach(([x,y],i)=>{
         const print = photo(i+1);
         print.style.left = x+'%';
         print.style.top = y+'%';
-        print.style.animationDelay = i*.06+'s';
+        print.style.animationDelay = (.08+i*.105)+'s';
+        print.style.setProperty('--delay',(-i*.61)+'s');
         stage.append(print);
       });
     }

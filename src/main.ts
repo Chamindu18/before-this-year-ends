@@ -1,3 +1,4 @@
+import { advanceFlowers } from './story/flowers';
 import { fireworks } from "./environment/Fireworks";
 import "./styles/midnight.css";
 import { createPetals } from "./environment/Petals";
@@ -14,6 +15,7 @@ import { mountStory } from './story/mountStory';
 
 import './styles/finale.css';
 import './styles/phone.css';
+import './styles/constellation.css';
 
 const params = new URLSearchParams(location.search);
 const lab = import.meta.env.DEV && params.has('lab');
@@ -117,7 +119,8 @@ function start(context: WebGL2RenderingContext) {
     time!.value += delta;
     atmosphere.update(delta);
     show.update(ms / 1000);
-    petals.update(delta, time!.value);
+    advanceFlowers(delta);
+    petals.update(stageRoot.hasAttribute('data-reading-flower') ? delta * .22 : delta, time!.value);
     if (portrait) elapsed = lab ? Math.min(duration, elapsed + ms / 1000) : elapsed + ms / 1000;
     if (quality.sample(ms)) {
       refresh();
@@ -351,7 +354,7 @@ else {
 if (lab) document.querySelector('footer')!.hidden = false;
 else {
   document.querySelector('footer')!.hidden = true;
-  const unmount = mountStory(stageRoot, reduced);
+  const unmount = mountStory(stageRoot, reduced, !!context);
   window.addEventListener('pagehide', event => { if (!event.persisted) unmount(); });
   import.meta.hot?.dispose(unmount);
 }

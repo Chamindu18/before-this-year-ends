@@ -1,0 +1,133 @@
+.secret-garden {
+  position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+}
+main.story .secret-garden button.secret-flower {
+  position:absolute; top:0; left:0;translate:-50% -50%;
+  width:clamp(48px,5vw,70px); height:clamp(48px,5vw,70px);
+  display:grid; place-items:center; padding:0; margin:0; border:0; border-radius:50%;
+  background:transparent; box-shadow:none; cursor:pointer; pointer-events:auto;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  will-change:transform;transition:none;
+}
+.secret-flower span {
+  width:var(--size); aspect-ratio:1; position:relative; pointer-events:none;
+  background:center/contain no-repeat url('/assets/roses/pink.webp');
+  filter:drop-shadow(0 0 7px #fca4af99);
+  will-change:transform;
+}
+.secret-flower[data-kind=red] span {background-image:url('/assets/roses/deep.webp')}
+.secret-flower[data-kind=gold] span {
+  background-image:url('/assets/roses/blush.webp');
+  filter:grayscale(1) sepia(1) saturate(4) brightness(1.28) drop-shadow(0 0 8px #ffca52);
+}
+.secret-flower:is([data-kind=jasmine],[data-kind=cherry]) span {
+  background:radial-gradient(circle,#ffe990 9%,#e78c4c 14%,transparent 18%);
+}
+.secret-flower span i {
+  position:absolute; top:0; left:33%; width:34%; height:51%; transform-origin:50% 100%;
+  background:radial-gradient(ellipse at bottom,#ffcd67,#fff8e8 60%,#fff);
+  border-radius:65% 35% 60% 40%; z-index:-1;
+}
+.secret-flower[data-kind=cherry] i {
+  background:linear-gradient(#ffdfeb,#ff91af 57%,#bc3862);
+  border-radius:55% 55% 42% 42%;
+  clip-path:polygon(0 0,35% 0,50% 16%,65% 0,100% 0,100% 100%,0 100%);
+}
+.secret-flower span::after {
+  content:'✦'; color:#ffeda8; position:absolute; right:-4px; top:-6px;
+  font:16px Georgia,serif; text-shadow:0 0 7px #ffd780;
+  animation:bloom-star 1.25s ease-in-out infinite alternate;
+}
+@keyframes bloom-star {from {scale:.5;opacity:.6} to {scale:1.2}}
+main.story .secret-garden button.secret-flower:is(:focus-visible,:active),
+main.story .secret-garden.reading button.secret-flower {animation-play-state:paused}
+.secret-garden.reading .secret-flower:not(.picked) span {opacity:.38}
+.secret-garden .picked span {animation:bloom-open .48s ease-out forwards}
+@keyframes bloom-open {40% {scale:1.35} to {scale:.4;opacity:0}}
+.bloom-reveal > :is(.loose-petal,.flower-dust) {position:fixed;left:0;top:0;pointer-events:none}
+.loose-petal {width:17px;height:16px;background:center/contain no-repeat url('/assets/roses/petal.webp')}
+.flower-dust {width:4px;height:4px;border-radius:50%;background:#fff1be;box-shadow:0 0 7px 2px #ffbf5b}
+.flower-note {
+  position:fixed; z-index:3; pointer-events:none; bottom:max(4dvh,env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); width:min(78vw,38ch); padding:12px 18px;
+  color:#fff1d4; font:italic 600 clamp(18px,2vw,24px)/1.2 Cormorant,Georgia,serif;
+  text-align:center; text-wrap:balance; text-shadow:0 1px 5px #070920;
+  background:radial-gradient(ellipse,#161026f5 30%,transparent 73%);
+}
+.flower-note:empty {display:none}
+.flower-note::before {content:'✦';color:#ffe2a2;font:13px Georgia;display:block;margin-bottom:4px}
+.flower-note.gold-note {color:#ffe3a0;text-shadow:0 0 12px #bc6e37,0 2px 3px #080611}
+.secret-flower::before {
+  content:'✧';position:absolute;top:-25%;left:40%;color:#ffedc0;
+  font:14px Georgia,serif;text-shadow:8px 12px 3px #ffd080;
+  animation:trail-dust 1.7s infinite;pointer-events:none;
+}
+@keyframes trail-dust {from {opacity:.95} to {opacity:0;translate:9px -27px;scale:.4}}
+main.story[data-scene=title] #message {z-index:2}
+main.story .secret-garden.reading button.secret-flower {animation-play-state:paused}
+.secret-garden.reading span {animation-play-state:paused}
+.secret-garden.reading .picked span {animation-play-state:running}
+.bloom-reveal {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  box-sizing:border-box;overflow:hidden;margin:0;padding:0;border:0;
+  background:transparent;color:#fff1d2;cursor:pointer;touch-action:manipulation;
+}
+.bloom-reveal[open] {display:grid;place-items:center}
+.bloom-reveal::backdrop {background:transparent}
+.bloom-veil {
+  content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#341831ed,#090e24c9 48%,#03071494);
+  backdrop-filter:blur(2px);z-index:-1;
+}
+@keyframes veil {from {opacity:0} to {opacity:1}}
+.bloom-frame {
+  position:relative;z-index:1;width:min(76vw,730px);text-align:center;
+
+}
+.bloom-frame blockquote {
+  margin:0;text-wrap:balance;font:italic 600 clamp(25px,min(5.9vw,6dvh),52px)/1.22 Cormorant,Georgia,serif;
+  text-shadow:0 2px 6px #08061f,0 0 18px #ffd28b73;
+}
+.bloom-frame button {
+  position:absolute;top:calc(100% + min(8dvh,68px));left:50%;transform:translateX(-50%);
+  width:max-content;background:none;border:none;color:#f6d6ba;font:15px Lora,Georgia,serif;
+  min-height:44px;
+}
+.bloom-frame::before,.bloom-frame::after {
+  content:'';position:absolute;width:clamp(74px,16vmin,166px);aspect-ratio:1;
+  background:center/contain no-repeat url('/assets/roses/arrangement.webp');
+  filter:drop-shadow(0 0 16px #ff94b05c);pointer-events:none;
+}
+.bloom-frame::before {left:-8%;bottom:96%;rotate:165deg}
+.bloom-frame::after {right:-8%;top:96%;rotate:-15deg}
+.golden .bloom-frame {color:#ffde94}
+.golden .bloom-frame::before,.golden .bloom-frame::after,.golden .loose-petal {
+  filter:grayscale(1) sepia(1) saturate(4) brightness(1.28) drop-shadow(0 0 7px #ffbd47);
+}
+.orbit-star,.wish-heart {position:absolute;pointer-events:none}
+.orbit-star {
+  width:9px;height:9px;background:#ffe6ac;clip-path:polygon(50% 0,64% 38%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,36% 38%);
+  transform:rotate(var(--angle)) translateX(min(39vw,35dvh));animation:orbit 32s linear infinite;
+}
+@keyframes orbit {from {rotate:0deg;opacity:.5} 50% {opacity:1} to {rotate:360deg;opacity:.5}}
+.wish-heart {width:min(92vw,72dvh);aspect-ratio:1;opacity:.62}
+.wish-heart i {
+  position:absolute;width:4px;height:4px;background:#ffe093;box-shadow:0 0 10px 3px #ffad46;
+  border-radius:50%;animation:veil .55s both;
+}
+@media (max-width:700px) {
+
+  .bloom-frame button {top:calc(100% + 122px)}
+}
+@media (max-height:490px) {
+  .bloom-frame blockquote {font-size:clamp(19px,6dvh,26px)}
+  .bloom-frame button {top:100%}
+  .bloom-frame::before,.bloom-frame::after {width:52px}
+}
+
+.bloom-reveal {isolation:isolate}
+.bloom-frame blockquote span {display:inline-block}
+.bloom-reveal:not(:has(.bloom-veil)) {background:#09091eef}
+.orbit-star,.wish-heart {place-self:center}
+@media (prefers-reduced-motion:reduce) {
+  .secret-flower::before,.secret-flower span::after,.bloom-reveal .orbit-star {animation:none}
+}

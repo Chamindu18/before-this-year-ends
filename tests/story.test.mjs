@@ -3,42 +3,32 @@ import assert from 'node:assert/strict';
 import { createStory } from '../src/story/StoryEngine.ts';
 import { scenes } from '../src/story/scenes.ts';
 
-test('pause saves remaining time, letter waits and replay starts fresh', t => {
+test('every scene before the finale waits for interaction, including after resume', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const seen = [];
   const story = createStory(scenes, s => seen.push(s.id), () => Date.now());
   const tick = ms => t.mock.timers.tick(ms);
-  story.advance();
+  for (const scene of scenes) {
+    if (scene.id === 'heart') break;
+    assert.equal(scene.mode, 'tap', scene.id);
+    tick(60000);
+    story.configure(true, false);
+    tick(60000);
+    story.configure(false, false);
+    tick(60000);
+    assert.equal(story.progress(), null);
+    assert.equal(seen.at(-1), scene.id);
+    story.advance();
+    story.advance();
+  }
+  assert.equal(seen.at(-1), 'heart');
   tick(2000);
   story.configure(true, false);
   tick(60000);
   story.configure(false, false);
-  tick(2699);
-  assert.equal(seen.at(-1), 'title');
-  tick(1);
-  assert.equal(seen.at(-1), 'meeting');
-  tick(6800);
-  tick(500);
-  story.advance();
-  for (const ms of [7200,6200,5200,5200,5900]) tick(ms);
-  assert.equal(seen.at(-1), 'strength');
-  tick(500);
-  story.advance();
-  story.advance();
-  assert.equal(seen.at(-1), 'universe');
-  tick(30000);
-  assert.equal(seen.at(-1), 'universe');
-  story.advance();
-  assert.equal(seen.at(-1), 'envelope');
-  tick(500);
-  story.advance();
-  tick(60000);
-  assert.equal(seen.at(-1), 'letter');
-  story.advance();
-  tick(500);
-  story.advance();
+  tick(6199);
   assert.equal(seen.at(-1), 'heart');
-  tick(8200);
+  tick(1);
   tick(19999);
   assert.equal(seen.at(-1), 'midnight');
   tick(1);
@@ -72,15 +62,17 @@ test('reduced motion, rapid taps and disposal prevent unintended advances', t =>
 test('Next skips one timed scene and cancels its old deadline', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const seen = [];
-  const story = createStory(scenes, s => seen.push(s.id), () => Date.now());
+  const story = createStory(scenes.slice(-4), s => seen.push(s.id), () => Date.now());
   story.advance();
   t.mock.timers.tick(1000);
   story.advance();
   story.advance();
-  t.mock.timers.tick(3700);
-  assert.deepEqual(seen, ['welcome', 'title', 'meeting']);
-  t.mock.timers.tick(3100);
-  assert.equal(seen.at(-1), 'us');
+  t.mock.timers.tick(7200);
+  assert.deepEqual(seen, ['heart', 'midnight', 'portrait']);
+  t.mock.timers.tick(14799);
+  assert.equal(seen.at(-1), 'portrait');
+  t.mock.timers.tick(1);
+  assert.equal(seen.at(-1), 'forever');
   story.dispose();
 });
 

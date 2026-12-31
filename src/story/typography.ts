@@ -7,11 +7,16 @@ export function compose(panel: HTMLElement, title: string, body: string, letter 
   if (letter) {
     heading.textContent = title;
     const [copy, signature] = body.split('Always yours,');
-    hint.textContent = copy!;
+    for (const paragraph of copy!.trim().split('\n\n')) {
+      const line = document.createElement('span');
+      line.className = 'letter-paragraph';
+      line.textContent = paragraph;
+      hint.append(line);
+    }
     if (signature) {
       const sign = document.createElement('span');
       sign.className = 'signature';
-      sign.textContent = 'Always yours, ' + signature.trim();
+      sign.textContent = 'Always yours,\n' + signature.trim();
       hint.append(sign);
     }
     return;
