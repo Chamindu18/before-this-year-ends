@@ -12,6 +12,7 @@ import { glide, turnFrames } from './transitions';
 import { createStory, type Scene } from './StoryEngine';
 import { scenes } from './scenes';
 import '../styles/story.css';
+import '../styles/navigation.css';
 import "../styles/typography.css";
 import { pages } from './pages';
 
@@ -30,6 +31,16 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   const prev = root.querySelector<HTMLButtonElement>('#prev')!;
   let ink: ReturnType<typeof prepareInk> | undefined;
   let page = 0;
+  const scrollPositions = new Map<number, number>();
+  const actions = root.querySelector<HTMLElement>('#actions')!;
+  function positionBack() {
+    const corner = ['envelope','heart','midnight','portrait','forever'].includes(current.id)
+      || (current.id === 'lanterns' && !wishes.all());
+    if (corner && prev.parentElement !== root) root.append(prev);
+    if (!corner && prev.parentElement !== actions) actions.prepend(prev);
+    prev.hidden = current.id === 'welcome';
+    prev.setAttribute('aria-label', current.id === 'letter' && page > 0 ? 'Previous page' : 'Previous screen');
+  }
   const message = root.querySelector<HTMLElement>('#message')!;
   let opening = false;
   let busy = false;
@@ -37,6 +48,7 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   function lock(value: boolean) {
     busy = value;
     message.inert = value;
+    prev.disabled = value;
     for (const layer of root.querySelectorAll<HTMLElement>('.album,.wish-sky')) layer.inert = value;
   }
 
@@ -44,8 +56,8 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
     ink?.finish();
     panel.dataset.folio = '31 DEC 2026     ·     ' + (page + 1) + ' / ' + pages.length;
     compose(panel, pages[page]![0], pages[page]![1], true);
-    panel.scrollTop = 0;
-    prev.hidden = page === 0;
+    panel.scrollTop = forward ? 0 : scrollPositions.get(page) ?? 0;
+    positionBack();
     next.textContent = page === pages.length - 1 ? 'Make a wish' : 'Next page';
     ink = forward && !manual
       ? prepareInk(panel) : undefined;
@@ -58,16 +70,18 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   function controls() {
     seal.hidden = current.id !== 'envelope';
     next.hidden = !seal.hidden || (current.id === 'lanterns' && !wishes.all()) ||
-      (!manual && ['midnight','portrait','heart'].includes(current.id));
-    prev.hidden = true;
-    if (current.id === 'letter') {
-      prev.hidden = page === 0;
-      return;
-    }
+      (!manual && !root.hasAttribute('data-review') && ['midnight','portrait','heart'].includes(current.id));
+    positionBack();
+    if (current.id === 'letter') return;
     next.textContent = current.mode === 'auto' ? 'Next' : current.label;
   }
 
-  async function render(scene: Scene) {
+  async function render(scene: Scene, reversing: boolean) {
+    if (current?.id === 'letter') scrollPositions.set(page, panel.scrollTop);
+    if (scene.id === 'welcome') scrollPositions.clear();
+    root.toggleAttribute('data-returning', reversing);
+    const reviewing = reversing && scene.mode === 'auto';
+    root.toggleAttribute('data-review', reviewing);
     blossoms.clear();
     const animate = !!current && !manual && scene.id !== 'welcome';
     if (animate) {
@@ -79,14 +93,14 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
       if (current.id === 'letter' || current.id === 'universe' || current.id === 'heart') {
         root.classList.add('dissolving');
         await glide(current.id === 'universe' ? root.querySelector<HTMLElement>('.album')! : message,
-          [{opacity:1},{opacity:0,translate:'0 -8vh',filter:'blur(7px)'}],1050,scope.signal);
+          [{opacity:1},{opacity:0,translate:reversing ? '0 8vh' : '0 -8vh',filter:'blur(7px)'}],1050,scope.signal);
         root.classList.remove('dissolving');
-      } else await glide(message, [{opacity:1, translate:'0 0'}, {opacity:0, translate:'0 -16px'}], 340, scope.signal);
+      } else await glide(message, [{opacity:1, translate:'0 0'}, {opacity:0, translate:reversing ? '0 16px' : '0 -16px'}], 340, scope.signal);
       if (scope.signal.aborted) return;
     }
     seal.classList.remove('opening');
     current = scene;
-    page = 0;
+    page = reversing && scene.id === 'letter' ? pages.length - 1 : 0;
     root.classList.toggle('moving', !manual);
     root.dataset.scene = scene.id;
     direct(scene.id);
@@ -102,11 +116,11 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
     wishes.show(scene.id);
     panel.scrollTop = 0;
     controls();
-    if (scene.id === 'letter') readPage();
+    if (scene.id === 'letter') readPage(!reversing);
     if (animate) {
       const letter = scene.id === 'letter';
       await glide(message, [
-        {opacity:0, translate:letter ? '0 60px' : '0 22px', scale:letter ? '.79' : '.985'},
+        {opacity:0, translate:reversing ? '0 -22px' : letter ? '0 60px' : '0 22px', scale:letter ? '.79' : '.985'},
         {opacity:1, translate:'0 0', scale:'1'},
       ], letter ? 820 : 1060, scope.signal);
       if (scope.signal.aborted) return;
@@ -120,11 +134,12 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   }
 
   const story = createStory(scenes, render);
+  root.addEventListener('wishes-complete', positionBack, options);
   prepareSeal(seal);
   continuation(root, story.progress, scope.signal);
   bindGlobe(() => { sync(); story.advance(); });
   function sync() {
-    story.configure(document.hidden || busy || pictures.open(), manual);
+    story.configure(document.hidden || busy || pictures.open(), manual || root.hasAttribute('data-review'));
     controls();
   }
   async function turn(direction: number) {
@@ -133,6 +148,7 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
     root.dispatchEvent(new Event("page-turn"));
     if (!manual) await glide(panel, turnFrames(direction, false), 300, scope.signal);
     if (scope.signal.aborted) return;
+    scrollPositions.set(page, panel.scrollTop);
     page += direction;
     readPage(direction > 0);
     if (!manual) await glide(panel, turnFrames(direction, true), 440, scope.signal);
@@ -151,9 +167,13 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
       void turn(1);
     } else story.advance();
   }, options);
-  prev.addEventListener('click', () => {
-    ink?.finish();
-    void turn(-1);
+  prev.addEventListener('click', event => {
+    if (busy || opening || prev.hidden || event.detail > 1 || pictures.open()) return;
+    if (current.id === 'letter') {
+      ink?.finish();
+      if (page > 0) { void turn(-1); return; }
+    }
+    story.back();
   }, options);
   seal.addEventListener('click', async () => {
     if (opening || busy || current.id !== 'envelope') return;

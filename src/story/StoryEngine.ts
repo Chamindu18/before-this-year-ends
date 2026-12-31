@@ -5,7 +5,7 @@ export type Scene = {
 } & ({ mode: 'auto'; ms: number } | { mode: 'tap' | 'replay'; label: string });
 
 /** One scene owns one deadline. The injected clock keeps playback independent of GPU speed. */
-export function createStory(scenes: readonly Scene[], render: (scene: Scene) => void,
+export function createStory(scenes: readonly Scene[], render: (scene: Scene, reversing: boolean) => void,
   now = () => performance.now()) {
   if (!scenes.length || scenes.at(-1)?.mode !== 'replay' ||
       scenes.some((s, i) => (s.mode === 'replay' && i !== scenes.length - 1) ||
@@ -39,14 +39,14 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
     }, remaining);
   }
 
-  function enter(next: number) {
+  function enter(next: number, reversing = false) {
     cancel();
     index = next;
     const scene = scenes[index]!;
     remaining = scene.mode === 'auto' ? scene.ms : 0;
     // Replay switches to a distinct globe control that may be tapped immediately.
     blockedUntil = next === 0 ? 0 : now() + 450;
-    render(scene);
+    render(scene, reversing);
     schedule();
   }
 
@@ -54,6 +54,11 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
     if (disposed || suspended || now() < blockedUntil) return;
     const scene = scenes[index]!;
     enter(scene.mode === 'replay' ? 0 : index + 1);
+  }
+
+  function back() {
+    if (!index || disposed || suspended || now() < blockedUntil) return;
+    enter(index - 1, true);
   }
 
   function configure(hold: boolean, step: boolean) {
@@ -73,5 +78,5 @@ export function createStory(scenes: readonly Scene[], render: (scene: Scene) => 
     const elapsed = scene.ms - remaining + (timer === undefined ? 0 : now() - started);
     return {id:scene.id, elapsed, fraction:Math.min(1,elapsed/scene.ms)};
   }
-  return { advance, configure, progress, dispose() { disposed = true; cancel(); } };
+  return { advance, back, configure, progress, dispose() { disposed = true; cancel(); } };
 }

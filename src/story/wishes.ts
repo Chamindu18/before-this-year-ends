@@ -31,29 +31,35 @@ export function lanterns(root: HTMLElement, manual: boolean, signal: AbortSignal
   signal.addEventListener('abort',()=>sky.remove());
   const hint = root.querySelector<HTMLElement>('#hint')!;
   const next = root.querySelector<HTMLButtonElement>('#next')!;
-  let released = 0;
+  const released = new Set<string>();
+  let lastWish = "";
   function show(id:string) {
-    released = 0;
+    if (id === 'welcome') { released.clear(); lastWish = ''; }
     row.replaceChildren();
     if (id !== 'lanterns') return;
+    if (lastWish) hint.textContent = lastWish;
     wishes.forEach(([label,copy])=>{
       const button = document.createElement('button');
       button.className='lantern';
       const silk = document.createElement('i');
       button.append(silk,label);
+      button.disabled = released.has(label);
+      if (button.disabled) button.classList.add("already-released");
       button.onclick = () => {
         if (button.disabled) return;
         button.disabled = true;
-        released++;
+        released.add(label);
+        lastWish = copy;
         hint.textContent = copy;
         if (!manual) hint.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:650});
-        if (released===3) {
+        if (released.size === wishes.length) {
           next.hidden=false;
+          root.dispatchEvent(new Event('wishes-complete'));
           next.focus({preventScroll:true});
         }
       };
       row.append(button);
     });
   }
-  return {show, all:()=>released===3};
+  return {show, all:()=>released.size === wishes.length};
 }

@@ -63,7 +63,8 @@ export function direction(root: HTMLElement, manual: boolean, signal: AbortSigna
   root.addEventListener('ink-stroke', () => sound.cue('ink'), {signal});
   signal.addEventListener('abort', () => sparks.remove());
   return (id: string) => {
-    sound.direct(id);
+    // Returning to the globe keeps the playlist running. Replay still resets it.
+    if (id !== 'welcome' || !root.hasAttribute('data-returning')) sound.direct(id);
     if (id === 'welcome') sparks.replaceChildren();
     if (!manual && ['universe','letter','heart'].includes(root.dataset.prior ?? '')) {
       for (let i=0;i<5;i++) burst(innerWidth*(.2+i*.15),innerHeight*(.42+Math.random()*.15),'gold',6);
