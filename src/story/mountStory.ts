@@ -29,17 +29,16 @@ export function mountStory(root: HTMLElement, manual: boolean, sharedClock = fal
   const next = root.querySelector<HTMLButtonElement>('#next')!;
   const seal = root.querySelector<HTMLButtonElement>('#seal')!;
   const prev = root.querySelector<HTMLButtonElement>('#prev')!;
-  prev.textContent = 'Back';
+  prev.textContent = '';
   let ink: ReturnType<typeof prepareInk> | undefined;
   let page = 0;
   const scrollPositions = new Map<number, number>();
   const actions = root.querySelector<HTMLElement>('#actions')!;
   function positionBack() {
-    const corner = ['envelope','heart','midnight','portrait','forever'].includes(current.id)
-      || (current.id === 'lanterns' && !wishes.all());
+    const corner = current.id === 'envelope';
     if (corner && prev.parentElement !== root) root.append(prev);
     if (!corner && prev.parentElement !== actions) actions.prepend(prev);
-    prev.hidden = current.id === 'welcome' || current.id === 'title';
+    prev.hidden = !['meeting','us','firsts','hands','kiss','admiration','eyes','strength','universe','envelope','letter'].includes(current.id);
     actions.classList.toggle('paired', !corner && !prev.hidden);
     prev.setAttribute('aria-label', current.id === 'letter' && page > 0 ? 'Back to previous page' : 'Back to previous screen');
   }
