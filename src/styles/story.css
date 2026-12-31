@@ -85,7 +85,7 @@
 @media (hover: hover) and (pointer: fine) {
   .story #actions button:hover { background: #6d233e; color: #fff4d8; border-color: #ffdbac; }
   .moving #actions button:hover::after { transform: translateX(9px); }
-  .moving #actions button:hover::before { transform: translateX(110%); transition: transform .75s; }
+  .moving #actions button:not(#prev):hover::before { transform: translateX(110%); transition: transform .75s; }
   .story #actions button:active { background: #852a48; color: white; }
 }
 .story[data-scene=envelope] #actions { display:none }
